@@ -1,0 +1,180 @@
+---
+title: 'Create Cart'
+description: 'Initialize a new shopping cart for a customer'
+---
+
+## Overview
+
+The `createCart` mutation initializes a new shopping cart for a customer. This is the first step in the checkout flow and must be called before adding items to the cart.
+
+## GraphQL Mutation
+
+```graphql
+mutation CreateCart($data: CartCreateInput!) {
+  createCart(data: $data) {
+    id
+    email
+    type
+    region {
+      id
+      name
+      currency {
+        code
+      }
+    }
+    lineItems {
+      id
+      quantity
+    }
+  }
+}
+```
+
+## Parameters
+
+<ParamField body="data" type="CartCreateInput" required>
+  The cart data object
+  
+  <Expandable title="CartCreateInput">
+    <ParamField body="region" type="RegionRelateInput" required>
+      Connect the cart to a specific region for currency and tax calculation
+      
+      <Expandable title="RegionRelateInput">
+        <ParamField body="connect" type="object" required>
+          <ParamField body="id" type="string" required>
+            The ID of the region to associate with this cart
+          </ParamField>
+        </ParamField>
+      </Expandable>
+    </ParamField>
+    
+    <ParamField body="email" type="string">
+      Customer's email address (optional at cart creation)
+    </ParamField>
+    
+    <ParamField body="type" type="enum" default="default">
+      Cart type. Options: `default`, `swap`, `draft_order`, `payment_link`, `claim`
+    </ParamField>
+    
+    <ParamField body="user" type="UserRelateInput">
+      Connect to an authenticated user (automatically connected if user is logged in)
+      
+      <Expandable title="UserRelateInput">
+        <ParamField body="connect" type="object">
+          <ParamField body="id" type="string">
+            The ID of the user to associate with this cart
+          </ParamField>
+        </ParamField>
+      </Expandable>
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">
+  Unique identifier for the created cart
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Customer's email address
+</ResponseField>
+
+<ResponseField name="type" type="string">
+  Cart type (default, swap, draft_order, etc.)
+</ResponseField>
+
+<ResponseField name="region" type="object">
+  The region associated with this cart
+  
+  <Expandable title="Region">
+    <ResponseField name="id" type="string">
+      Region identifier
+    </ResponseField>
+    
+    <ResponseField name="name" type="string">
+      Region name
+    </ResponseField>
+    
+    <ResponseField name="currency" type="object">
+      <ResponseField name="code" type="string">
+        Currency code (e.g., USD, EUR)
+      </ResponseField>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="lineItems" type="array">
+  Array of line items in the cart (empty at creation)
+</ResponseField>
+
+<ResponseField name="shippingMethods" type="array">
+  Array of shipping methods (automatically populated with cheapest option for the region)
+</ResponseField>
+
+## Example Request
+
+```javascript
+const { createCart } = await openfrontClient.request(
+  gql`
+    mutation CreateCart($data: CartCreateInput!) {
+      createCart(data: $data) {
+        id
+        region {
+          id
+          name
+          currency {
+            code
+          }
+        }
+      }
+    }
+  `,
+  {
+    data: {
+      region: { 
+        connect: { id: "clx123abc456" } 
+      }
+    }
+  }
+);
+
+console.log(createCart.id); // Cart ID for subsequent operations
+```
+
+## Behavior
+
+### Automatic User Association
+
+If a user is authenticated when creating a cart, the cart is automatically associated with that user's account.
+
+### Automatic Shipping Method
+
+When a cart is created with a region, the system automatically:
+1. Finds the cheapest shipping option for that region
+2. Creates a shipping method record
+3. Associates it with the cart
+
+This ensures customers always have a default shipping option selected.
+
+### Region Requirements
+
+The `region` parameter is required because it determines:
+- Currency for all prices
+- Tax rates to apply
+- Available shipping options
+- Available payment providers
+
+## Next Steps
+
+After creating a cart:
+1. [Add items to the cart](/api/cart/add-to-cart)
+2. Set shipping and billing addresses
+3. Select shipping method (or use the default)
+4. Create payment sessions
+5. [Complete the cart](/api/cart/complete-cart) to create an order
+
+## Related
+
+- [Add to Cart](/api/cart/add-to-cart) - Add product variants to the cart
+- [Complete Cart](/api/cart/complete-cart) - Convert cart to order

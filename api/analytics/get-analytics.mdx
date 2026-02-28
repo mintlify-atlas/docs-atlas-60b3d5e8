@@ -1,0 +1,384 @@
+---
+title: 'Get Analytics'
+description: 'Retrieve business analytics including sales, inventory, customers, and shipping metrics'
+---
+
+## Overview
+
+The `getAnalytics` query provides comprehensive business intelligence data across multiple dimensions including sales performance, inventory levels, customer behavior, order status, and shipping metrics.
+
+## GraphQL Query
+
+```graphql
+query GetAnalytics($timeframe: String) {
+  getAnalytics(timeframe: $timeframe)
+}
+```
+
+<ParamField query="timeframe" type="String">
+  Time period for analytics data. Options: "24h", "7d", "30d", "90d". Default: "7d"
+</ParamField>
+
+## Response Structure
+
+Returns a comprehensive JSON object with analytics across multiple categories:
+
+### Sales Metrics
+
+<ResponseField name="sales" type="object">
+  Overall sales performance metrics
+  <ResponseField name="total" type="number">
+    Total revenue including all fees
+  </ResponseField>
+  <ResponseField name="subtotal" type="number">
+    Revenue from products only (excluding tax and shipping)
+  </ResponseField>
+  <ResponseField name="shipping" type="number">
+    Total shipping charges
+  </ResponseField>
+  <ResponseField name="tax" type="number">
+    Total tax collected
+  </ResponseField>
+  <ResponseField name="discount" type="number">
+    Total discounts applied
+  </ResponseField>
+  <ResponseField name="refunds" type="number">
+    Total amount refunded
+  </ResponseField>
+  <ResponseField name="count" type="number">
+    Number of orders
+  </ResponseField>
+  <ResponseField name="averageOrderValue" type="number">
+    Average order value (total / count)
+  </ResponseField>
+  <ResponseField name="timeline" type="array">
+    Daily breakdown of sales metrics
+    <ResponseField name="date" type="string">
+      Date in YYYY-MM-DD format
+    </ResponseField>
+    <ResponseField name="total" type="number">
+      Total sales for the day
+    </ResponseField>
+    <ResponseField name="count" type="number">
+      Number of orders for the day
+    </ResponseField>
+  </ResponseField>
+</ResponseField>
+
+### Inventory Metrics
+
+<ResponseField name="inventory" type="object">
+  Product inventory and performance data
+  <ResponseField name="total" type="number">
+    Total number of products
+  </ResponseField>
+  <ResponseField name="outOfStock" type="number">
+    Number of products completely out of stock
+  </ResponseField>
+  <ResponseField name="lowStock" type="number">
+    Number of products with low inventory (< 10 units)
+  </ResponseField>
+  <ResponseField name="totalValue" type="number">
+    Total inventory value (quantity × price)
+  </ResponseField>
+  <ResponseField name="totalStock" type="number">
+    Total units in stock across all products
+  </ResponseField>
+  <ResponseField name="topProducts" type="array">
+    Top 10 products by revenue
+    <ResponseField name="id" type="string">
+      Product unique identifier
+    </ResponseField>
+    <ResponseField name="title" type="string">
+      Product name
+    </ResponseField>
+    <ResponseField name="quantity" type="number">
+      Total units sold
+    </ResponseField>
+    <ResponseField name="revenue" type="number">
+      Total revenue from product
+    </ResponseField>
+    <ResponseField name="orderCount" type="number">
+      Number of orders containing this product
+    </ResponseField>
+    <ResponseField name="averageOrderValue" type="number">
+      Average revenue per order
+    </ResponseField>
+  </ResponseField>
+</ResponseField>
+
+### Customer Metrics
+
+<ResponseField name="customers" type="object">
+  Customer acquisition and behavior data
+  <ResponseField name="total" type="number">
+    Total number of registered customers
+  </ResponseField>
+  <ResponseField name="new" type="number">
+    New customers in selected timeframe
+  </ResponseField>
+  <ResponseField name="active" type="number">
+    Customers who made purchases in timeframe
+  </ResponseField>
+  <ResponseField name="averageLifetimeValue" type="number">
+    Average customer lifetime value
+  </ResponseField>
+  <ResponseField name="timeline" type="array">
+    Daily customer acquisition
+    <ResponseField name="date" type="string">
+      Date in YYYY-MM-DD format
+    </ResponseField>
+    <ResponseField name="newUsers" type="number">
+      New customers on this date
+    </ResponseField>
+  </ResponseField>
+</ResponseField>
+
+### Order Metrics
+
+<ResponseField name="orders" type="object">
+  Order status and processing data
+  <ResponseField name="total" type="number">
+    Total number of orders
+  </ResponseField>
+  <ResponseField name="byStatus" type="object">
+    Order count by status (pending, processing, completed, canceled, etc.)
+  </ResponseField>
+  <ResponseField name="byFulfillmentStatus" type="object">
+    Order count by fulfillment status (unfulfilled, fulfilled, etc.)
+  </ResponseField>
+  <ResponseField name="byPaymentStatus" type="object">
+    Order count by payment status (pending, captured, refunded, etc.)
+  </ResponseField>
+  <ResponseField name="timeline" type="array">
+    Daily order metrics (same structure as sales.timeline)
+  </ResponseField>
+</ResponseField>
+
+### Shipping Metrics
+
+<ResponseField name="shipping" type="object">
+  Shipping performance and provider data
+  <ResponseField name="total" type="number">
+    Total shipping revenue
+  </ResponseField>
+  <ResponseField name="methods" type="array">
+    Breakdown by shipping method, sorted by usage
+    <ResponseField name="provider" type="string">
+      Fulfillment provider ID
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      Shipping method name
+    </ResponseField>
+    <ResponseField name="count" type="number">
+      Number of times used
+    </ResponseField>
+    <ResponseField name="total" type="number">
+      Total revenue from this method
+    </ResponseField>
+  </ResponseField>
+</ResponseField>
+
+## Example Query
+
+```graphql
+query {
+  getAnalytics(timeframe: "30d")
+}
+```
+
+## Example Response
+
+```json
+{
+  "data": {
+    "getAnalytics": {
+      "sales": {
+        "total": 125000,
+        "subtotal": 110000,
+        "shipping": 5000,
+        "tax": 10000,
+        "discount": 2000,
+        "refunds": 1500,
+        "count": 250,
+        "averageOrderValue": 500,
+        "timeline": [
+          {
+            "date": "2024-02-01",
+            "total": 5000,
+            "subtotal": 4400,
+            "shipping": 200,
+            "tax": 400,
+            "discount": 100,
+            "refunds": 50,
+            "count": 10
+          }
+        ]
+      },
+      "inventory": {
+        "total": 500,
+        "outOfStock": 15,
+        "lowStock": 45,
+        "totalValue": 250000,
+        "totalStock": 5000,
+        "topProducts": [
+          {
+            "id": "product_123",
+            "title": "Premium Widget",
+            "quantity": 150,
+            "revenue": 15000,
+            "orderCount": 75,
+            "averageOrderValue": 200
+          }
+        ]
+      },
+      "customers": {
+        "total": 1200,
+        "new": 85,
+        "active": 300,
+        "averageLifetimeValue": 750,
+        "timeline": [
+          {
+            "date": "2024-02-01",
+            "newUsers": 5
+          }
+        ]
+      },
+      "orders": {
+        "total": 250,
+        "byStatus": {
+          "pending": 20,
+          "processing": 50,
+          "completed": 175,
+          "canceled": 5
+        },
+        "byFulfillmentStatus": {
+          "unfulfilled": 30,
+          "fulfilled": 220
+        },
+        "byPaymentStatus": {
+          "pending": 10,
+          "captured": 235,
+          "refunded": 5
+        }
+      },
+      "shipping": {
+        "total": 5000,
+        "methods": [
+          {
+            "provider": "shippo_123",
+            "name": "Standard Shipping",
+            "count": 180,
+            "total": 3600
+          },
+          {
+            "provider": "shippo_123",
+            "name": "Express Shipping",
+            "count": 70,
+            "total": 1400
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+## Use Cases
+
+### Dashboard Overview
+
+Retrieve key metrics for a business dashboard:
+
+```graphql
+query DashboardMetrics {
+  getAnalytics(timeframe: "7d")
+}
+```
+
+### Monthly Report
+
+Generate a comprehensive monthly business report:
+
+```graphql
+query MonthlyReport {
+  getAnalytics(timeframe: "30d")
+}
+```
+
+### Real-time Monitoring
+
+Monitor today's performance:
+
+```graphql
+query TodayPerformance {
+  getAnalytics(timeframe: "24h")
+}
+```
+
+## Data Source
+
+The analytics query aggregates data from:
+
+- **Orders**: Status, totals, line items, dates
+- **Products**: Inventory, pricing, variants
+- **Users**: Registration dates, order history
+- **Payments**: Payment status and amounts
+- **Returns**: Refund amounts
+- **Shipping Methods**: Provider usage and costs
+
+## Performance Considerations
+
+- Analytics queries can be resource-intensive for large datasets
+- Use appropriate timeframes to limit data volume
+- Consider caching analytics results for frequently accessed data
+- Longer timeframes (90d) may require additional processing time
+
+## Additional Analytics Queries
+
+For more granular analytics, use the GraphQL queries in the platform's analytics module:
+
+```graphql
+# Sales overview with detailed line items
+query GetSalesOverview($startDate: DateTime!, $endDate: DateTime!) {
+  orders(
+    where: {
+      createdAt: { gte: $startDate, lte: $endDate }
+      status: { notIn: [canceled] }
+    }
+  ) {
+    id
+    displayId
+    total
+    lineItems {
+      quantity
+      formattedTotal
+      productVariant {
+        product {
+          title
+        }
+      }
+    }
+  }
+}
+
+# Top performing products
+query GetProductPerformance($startDate: DateTime!, $endDate: DateTime!) {
+  orderLineItems(
+    where: {
+      order: {
+        createdAt: { gte: $startDate, lte: $endDate }
+        status: { notIn: [canceled] }
+      }
+    }
+  ) {
+    quantity
+    formattedTotal
+    productVariant {
+      product {
+        title
+      }
+    }
+  }
+}
+```

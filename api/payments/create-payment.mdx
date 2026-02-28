@@ -1,0 +1,371 @@
+---
+title: 'Create Payment'
+description: 'Create and initiate payment sessions for carts and invoices'
+---
+
+## Overview
+
+Openfront supports multiple payment providers including Stripe, PayPal, and manual payments. Payment creation follows a session-based flow where payment sessions are created, initiated, and then completed.
+
+## Create Cart Payment Sessions
+
+Initialize payment sessions for all available payment providers in a cart's region.
+
+### GraphQL Mutation
+
+```graphql
+mutation CreateActiveCartPaymentSessions($cartId: ID!) {
+  createActiveCartPaymentSessions(cartId: $cartId) {
+    id
+    paymentCollection {
+      id
+      amount
+      paymentSessions {
+        id
+        amount
+        isSelected
+        isInitiated
+        paymentProvider {
+          id
+          code
+          name
+        }
+      }
+    }
+  }
+}
+```
+
+<ParamField path="cartId" type="ID" required>
+  Unique identifier of the cart
+</ParamField>
+
+### Response
+
+<ResponseField name="id" type="string">
+  Cart unique identifier
+</ResponseField>
+
+<ResponseField name="paymentCollection" type="object">
+  Payment collection containing all payment sessions
+  <ResponseField name="id" type="string">
+    Payment collection ID
+  </ResponseField>
+  <ResponseField name="amount" type="number">
+    Total amount to be paid
+  </ResponseField>
+  <ResponseField name="paymentSessions" type="array">
+    Array of payment session objects
+    <ResponseField name="id" type="string">
+      Payment session ID
+    </ResponseField>
+    <ResponseField name="isSelected" type="boolean">
+      Whether this session is selected for payment
+    </ResponseField>
+    <ResponseField name="isInitiated" type="boolean">
+      Whether this session has been initiated
+    </ResponseField>
+    <ResponseField name="paymentProvider" type="object">
+      Payment provider details
+    </ResponseField>
+  </ResponseField>
+</ResponseField>
+
+### Example
+
+```graphql
+mutation {
+  createActiveCartPaymentSessions(cartId: "cart_123") {
+    id
+    paymentCollection {
+      paymentSessions {
+        id
+        paymentProvider {
+          code
+          name
+        }
+      }
+    }
+  }
+}
+```
+
+## Initiate Payment Session
+
+Initiate a specific payment provider's session and receive payment intent details.
+
+### GraphQL Mutation
+
+```graphql
+mutation InitiatePaymentSession(
+  $cartId: ID!
+  $paymentProviderId: String!
+) {
+  initiatePaymentSession(
+    cartId: $cartId
+    paymentProviderId: $paymentProviderId
+  ) {
+    id
+    amount
+    data
+    isInitiated
+    paymentProvider {
+      id
+      code
+    }
+  }
+}
+```
+
+<ParamField path="cartId" type="ID" required>
+  Cart unique identifier
+</ParamField>
+
+<ParamField path="paymentProviderId" type="String" required>
+  Payment provider code (e.g., "pp_stripe_stripe", "pp_paypal_paypal")
+</ParamField>
+
+### Response
+
+<ResponseField name="id" type="string">
+  Payment session ID
+</ResponseField>
+
+<ResponseField name="amount" type="number">
+  Payment amount in cents
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Provider-specific payment data
+  <ResponseField name="clientSecret" type="string">
+    Stripe client secret (for Stripe payments)
+  </ResponseField>
+  <ResponseField name="orderId" type="string">
+    PayPal order ID (for PayPal payments)
+  </ResponseField>
+</ResponseField>
+
+<ResponseField name="isInitiated" type="boolean">
+  Payment session initiation status
+</ResponseField>
+
+### Example - Stripe
+
+```graphql
+mutation {
+  initiatePaymentSession(
+    cartId: "cart_123"
+    paymentProviderId: "pp_stripe_stripe"
+  ) {
+    id
+    amount
+    data
+    isInitiated
+  }
+}
+```
+
+## Set Active Cart Payment Session
+
+Select a specific payment session for the cart.
+
+### GraphQL Mutation
+
+```graphql
+mutation SetActiveCartPaymentSession(
+  $cartId: ID!
+  $providerId: ID!
+) {
+  setActiveCartPaymentSession(
+    cartId: $cartId
+    providerId: $providerId
+  ) {
+    id
+    paymentCollection {
+      paymentSessions {
+        id
+        isSelected
+        paymentProvider {
+          code
+        }
+      }
+    }
+  }
+}
+```
+
+<ParamField path="cartId" type="ID" required>
+  Cart unique identifier
+</ParamField>
+
+<ParamField path="providerId" type="ID" required>
+  Payment provider ID to select
+</ParamField>
+
+## Create Invoice Payment Sessions
+
+Create payment sessions for an invoice.
+
+### GraphQL Mutation
+
+```graphql
+mutation CreateInvoicePaymentSessions($invoiceId: ID!) {
+  createInvoicePaymentSessions(invoiceId: $invoiceId) {
+    id
+    status
+    totalAmount
+    paymentCollection {
+      id
+      paymentSessions {
+        id
+        amount
+        paymentProvider {
+          id
+          code
+          name
+        }
+      }
+    }
+  }
+}
+```
+
+<ParamField path="invoiceId" type="ID" required>
+  Invoice unique identifier
+</ParamField>
+
+## Initiate Invoice Payment Session
+
+Initiate a payment session for an invoice.
+
+### GraphQL Mutation
+
+```graphql
+mutation InitiateInvoicePaymentSession(
+  $invoiceId: ID!
+  $paymentProviderId: String!
+) {
+  initiateInvoicePaymentSession(
+    invoiceId: $invoiceId
+    paymentProviderId: $paymentProviderId
+  ) {
+    id
+    amount
+    data
+    isInitiated
+    paymentProvider {
+      code
+    }
+  }
+}
+```
+
+<ParamField path="invoiceId" type="ID" required>
+  Invoice unique identifier
+</ParamField>
+
+<ParamField path="paymentProviderId" type="String" required>
+  Payment provider code
+</ParamField>
+
+## Payment Provider Codes
+
+Openfront supports the following payment provider codes:
+
+<ResponseField name="pp_stripe_stripe" type="string">
+  Stripe payment provider
+</ResponseField>
+
+<ResponseField name="pp_paypal_paypal" type="string">
+  PayPal payment provider
+</ResponseField>
+
+<ResponseField name="pp_system_default" type="string">
+  Manual/Cash on Delivery payment method
+</ResponseField>
+
+## Payment Flow
+
+1. **Create payment sessions** - Initialize sessions for all available providers
+2. **Initiate session** - Start the payment flow with a specific provider
+3. **Client-side confirmation** - Use the provider's SDK to confirm payment
+4. **Complete cart/invoice** - Finalize the order and capture payment
+
+### Example Complete Flow
+
+```graphql
+# Step 1: Create payment sessions
+mutation {
+  createActiveCartPaymentSessions(cartId: "cart_123") {
+    paymentCollection {
+      paymentSessions {
+        id
+        paymentProvider {
+          code
+        }
+      }
+    }
+  }
+}
+
+# Step 2: Initiate Stripe payment
+mutation {
+  initiatePaymentSession(
+    cartId: "cart_123"
+    paymentProviderId: "pp_stripe_stripe"
+  ) {
+    id
+    data # Contains clientSecret for Stripe.js
+  }
+}
+
+# Step 3: Client confirms with Stripe.js
+# (Client-side JavaScript using Stripe SDK)
+
+# Step 4: Complete the cart
+mutation {
+  completeActiveCart(
+    cartId: "cart_123"
+    paymentSessionId: "session_456"
+  )
+}
+```
+
+## Direct Payment Creation
+
+Create a payment record directly (requires admin permissions):
+
+```graphql
+mutation CreatePayment($data: PaymentCreateInput!) {
+  createPayment(data: $data) {
+    id
+    status
+    amount
+    currencyCode
+    capturedAt
+    order {
+      id
+      displayId
+    }
+  }
+}
+```
+
+<ParamField body="data" type="PaymentCreateInput" required>
+  Payment data
+  <ParamField body="status" type="String" required>
+    Payment status (pending, authorized, captured, failed, canceled)
+  </ParamField>
+  <ParamField body="amount" type="Int" required>
+    Payment amount in cents
+  </ParamField>
+  <ParamField body="currencyCode" type="String" required>
+    ISO currency code (e.g., "USD")
+  </ParamField>
+  <ParamField body="order" type="OrderRelateToOneInput">
+    Associated order
+  </ParamField>
+  <ParamField body="data" type="JSON">
+    Payment provider data
+  </ParamField>
+</ParamField>

@@ -1,80 +1,311 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart Guide
+description: Get your first Openfront store up and running in minutes
 ---
 
-## Get started in three steps
+# Quickstart Guide
 
-Get your documentation site running locally and make your first customization.
-
-### Step 1: Set up your local environment
-
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+Get your Openfront e-commerce store up and running in under 5 minutes. This guide will walk you through the fastest path to a working instance.
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+This quickstart focuses on getting you up and running quickly. For detailed configuration options, see the [Installation Guide](/installation).
 </Note>
+
+## Prerequisites
+
+Before you begin, make sure you have:
+
+- **Node.js 20+** installed on your machine
+- **PostgreSQL** database (local or hosted)
+- A terminal and text editor
+
+<Steps>
+
+### Clone the Repository
+
+Start by cloning the Openfront repository and installing dependencies:
+
+```bash
+git clone https://github.com/openshiporg/openfront.git
+cd openfront
+npm install
+```
+
+<Note>
+You can also use `yarn`, `pnpm`, or `bun` as your package manager.
+</Note>
+
+### Set Up Environment Variables
+
+Create your environment configuration file:
+
+```bash
+cp .env.example .env
+```
+
+Open `.env` in your text editor and configure the **required** variables:
+
+```env
+# Required - Database Connection
+DATABASE_URL="postgresql://username:password@localhost:5432/openfront"
+
+# Required - Session Security (min 32 characters)
+SESSION_SECRET="your-very-long-session-secret-key-minimum-32-characters"
+```
+
+<Warning>
+**Important**: Replace `username`, `password`, and `localhost:5432` with your actual PostgreSQL credentials. The `SESSION_SECRET` must be at least 32 characters long.
+</Warning>
+
+### Start the Development Server
+
+Run the development server to build the schema, run migrations, and start Next.js:
+
+```bash
+npm run dev
+```
+
+This command will:
+1. Build the KeystoneJS schema
+2. Run database migrations
+3. Start the Next.js development server with Turbopack
+
+You should see output indicating the server is running:
+
+```
+✓ Ready on http://localhost:3000
+```
+
+### Create Your Admin Account
+
+Open your browser and navigate to the admin initialization page:
+
+```
+http://localhost:3000/dashboard/init
+```
+
+You'll be prompted to create your first admin user. Fill in:
+
+- **Name**: Your full name
+- **Email**: Your email address
+- **Password**: A secure password
+
+<Note>
+This first user is automatically created with full admin permissions, including access to all features and settings.
+</Note>
+
+### Complete Store Onboarding
+
+After creating your admin account, you'll be redirected to the onboarding flow. This will help you:
+
+- Set up your store details (name, currency, region)
+- Configure payment providers (optional)
+- Import sample data to explore features
+- Set up shipping options
+
+<Tip>
+We recommend completing the onboarding with sample data. This gives you a fully functional demo store to explore before adding your own products.
+</Tip>
+
+### Access Your Store
+
+You now have three main endpoints available:
+
+<CardGroup cols={3}>
+  <Card title="Storefront" icon="store">
+    **http://localhost:3000**
+    
+    Customer-facing store where shoppers browse and purchase
+  </Card>
+  <Card title="Admin Dashboard" icon="gauge">
+    **http://localhost:3000/dashboard**
+    
+    Management interface for orders, products, and settings
+  </Card>
+  <Card title="GraphQL API" icon="code">
+    **http://localhost:3000/api/graphql**
+    
+    Interactive API explorer and documentation
+  </Card>
+</CardGroup>
+
+</Steps>
+
+## What's Next?
+
+Now that you have a working Openfront instance, here's what you can do:
+
+### Explore the Admin Dashboard
+
+Log in to `/dashboard` and explore:
+
+- **Analytics**: View real-time store performance
+- **Orders**: Process and fulfill customer orders
+- **Products**: Add and manage your product catalog
+- **Customers**: View and manage customer accounts
+- **Settings**: Configure regions, payments, and shipping
+
+### Customize Your Storefront
+
+The storefront is fully customizable:
+
+- Modify components in `features/storefront/`
+- Update styling with Tailwind CSS
+- Add custom pages in `app/(storefront)/`
+
+### Add Your Products
+
+Create your first product through the dashboard:
+
+1. Navigate to **Products** → **New Product**
+2. Add product details (title, description, price)
+3. Upload product images
+4. Configure variants (sizes, colors, etc.)
+5. Set inventory levels
+6. Publish when ready
+
+### Configure Payment Processing
+
+Set up payment providers to accept real payments:
+
+<Tabs>
+  <Tab title="Stripe">
+    Add Stripe credentials to your `.env` file:
+    
+    ```env
+    STRIPE_SECRET_KEY="sk_test_51..."
+    STRIPE_WEBHOOK_SECRET="whsec_..."
+    NEXT_PUBLIC_STRIPE_KEY="pk_test_51..."
+    ```
+    
+    Then enable Stripe in **Settings** → **Payment Providers**
+  </Tab>
+  
+  <Tab title="PayPal">
+    Add PayPal credentials to your `.env` file:
+    
+    ```env
+    PAYPAL_CLIENT_ID="your-paypal-client-id"
+    PAYPAL_CLIENT_SECRET="your-paypal-client-secret"
+    NEXT_PUBLIC_PAYPAL_CLIENT_ID="your-paypal-client-id"
+    NEXT_PUBLIC_PAYPAL_SANDBOX="true"
+    ```
+    
+    Then enable PayPal in **Settings** → **Payment Providers**
+  </Tab>
+</Tabs>
+
+### Set Up Shipping
+
+Configure shipping providers for automated rate calculation and label generation:
+
+<CodeGroup>
+
+```env Shippo
+SHIPPO_API_KEY="shippo_test_..."
+```
+
+```env Manual Shipping
+# No configuration needed
+# Create shipping options directly in dashboard
+```
+
+</CodeGroup>
+
+## Quick Deploy Options
+
+Want to deploy to production? Use one of these one-click deploy options:
+
+<CardGroup cols={2}>
+  <Card title="Deploy to Vercel" icon="triangle" href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fopenshiporg%2Fopenfront">
+    One-click deployment to Vercel with automatic PostgreSQL setup
+  </Card>
+  <Card title="Deploy to Railway" icon="train" href="https://railway.com/template/openfront">
+    Deploy to Railway with managed database included
+  </Card>
+</CardGroup>
+
+## Development Commands
+
+Here are the essential commands you'll use during development:
+
+```bash
+# Start development server
+npm run dev
+
+# Build for production
+npm run build
+
+# Start production server
+npm start
+
+# Generate and apply new migrations
+npm run migrate:gen
+
+# Deploy existing migrations
+npm run migrate
+
+# Run linter
+npm run lint
+```
+
+## Common Issues
+
+<AccordionGroup>
+  <Accordion title="Database connection failed">
+    Make sure your PostgreSQL server is running and the `DATABASE_URL` in your `.env` file is correct.
+    
+    Test your connection:
+    ```bash
+    psql postgresql://username:password@localhost:5432/openfront
+    ```
+  </Accordion>
+  
+  <Accordion title="Session secret error">
+    The `SESSION_SECRET` must be at least 32 characters long. Generate a secure secret:
+    
+    ```bash
+    node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+    ```
+  </Accordion>
+  
+  <Accordion title="Port 3000 already in use">
+    Another application is using port 3000. Either stop that application or specify a different port:
+    
+    ```bash
+    PORT=3001 npm run dev
+    ```
+  </Accordion>
+  
+  <Accordion title="Migration errors">
+    If you encounter migration errors, you can reset your database:
+    
+    ```bash
+    # WARNING: This will delete all data
+    npx prisma migrate reset
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Learn More
+
+Now that you have a working store, dive deeper into specific topics:
+
+<CardGroup cols={2}>
+  <Card title="Installation Guide" icon="book" href="/installation">
+    Detailed setup for all deployment scenarios
+  </Card>
+  <Card title="Environment Variables" icon="gear" href="/environment-variables">
+    Complete reference of all configuration options
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Explore the GraphQL API and data models
+  </Card>
+  <Card title="Platform Documentation" icon="file-lines" href="https://docs.openship.org/docs/openfront/ecommerce/">
+    Deep dive into Openfront's architecture
+  </Card>
+</CardGroup>
+
+<Tip>
+**Need help?** Join our community on GitHub Discussions or check out the [live demo](https://impossible-tees.openship.org) to see Openfront in action.
+</Tip>

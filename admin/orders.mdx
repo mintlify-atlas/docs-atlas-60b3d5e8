@@ -1,0 +1,487 @@
+---
+title: Order Management
+description: Process orders, manage fulfillment, handle returns and claims
+---
+
+The Order Management system provides comprehensive tools for processing customer orders from placement through fulfillment, including advanced features for returns, claims, and customer service.
+
+## Order List Overview
+
+The order list provides a real-time view of all orders:
+
+- **Order Number**: Unique display ID for easy reference
+- **Customer Information**: Name, email, and account link
+- **Order Date**: When the order was placed
+- **Shipping Address**: Delivery destination
+- **Order Status**: Current order state
+- **Order Total**: Total amount with currency
+- **Quick Actions**: Edit, fulfill, create claims/returns
+
+### Order Status Types
+
+<CardGroup cols={2}>
+  <Card title="Pending" icon="clock" color="#3b82f6">
+    Order placed, awaiting payment confirmation or processing
+  </Card>
+  <Card title="Requires Action" icon="alert-circle" color="#f59e0b">
+    Order needs attention - payment issue, inventory problem, or verification needed
+  </Card>
+  <Card title="Completed" icon="check-circle" color="#10b981">
+    Order fully processed, paid, and fulfilled
+  </Card>
+  <Card title="Archived" icon="archive" color="#6b7280">
+    Historical order no longer active
+  </Card>
+  <Card title="Canceled" icon="x-circle" color="#ef4444">
+    Order canceled by customer or admin
+  </Card>
+</CardGroup>
+
+## Order Details
+
+### Customer Information
+
+**Billing Address**:
+- Full name
+- Company (if applicable)
+- Street address
+- City, province/state, postal code
+- Phone number
+
+**Shipping Address**:
+- Delivery recipient name
+- Complete shipping address
+- Contact phone number
+- Special delivery instructions
+
+**Customer Account**:
+- Customer profile link
+- Order history
+- Account status
+- Preferred contact method
+
+### Order Items
+
+Each order displays line items with:
+
+- **Product Details**: Title, variant, SKU
+- **Quantity**: Items ordered
+- **Unit Price**: Price per item
+- **Total**: Line item total
+- **Thumbnail**: Product image
+- **Status**: Fulfilled, returned, swapped, canceled quantities
+
+### Order Totals
+
+Breakdown of order financial details:
+
+```typescript
+{
+  subtotal: "$89.99",    // Sum of line items
+  shipping: "$12.00",    // Shipping costs
+  tax: "$10.20",         // Calculated tax
+  discount: "-$15.00",   // Applied discounts
+  total: "$97.19"        // Final amount
+}
+```
+
+## Order Processing Workflow
+
+<Steps>
+  <Step title="Order Received">
+    Customer places order through storefront or admin creates manual order.
+  </Step>
+  <Step title="Payment Processing">
+    Payment is authorized and captured through configured payment provider.
+  </Step>
+  <Step title="Inventory Allocation">
+    Stock is reserved for the order items from available inventory.
+  </Step>
+  <Step title="Order Fulfillment">
+    Items are picked, packed, and shipped from warehouse or location.
+  </Step>
+  <Step title="Shipping Notification">
+    Customer receives tracking information and shipping updates.
+  </Step>
+  <Step title="Order Completion">
+    Order marked complete when customer receives items.
+  </Step>
+</Steps>
+
+## Fulfillment Management
+
+### Creating a Fulfillment
+
+<Steps>
+  <Step title="Open Order Details">
+    Navigate to the order you want to fulfill.
+  </Step>
+  <Step title="Select Items to Fulfill">
+    Choose which line items to include in this fulfillment (supports partial fulfillment).
+  </Step>
+  <Step title="Choose Fulfillment Location">
+    Select the warehouse or location fulfilling the order.
+  </Step>
+  <Step title="Add Shipping Information">
+    Enter tracking number, carrier, and shipping service details.
+  </Step>
+  <Step title="Notify Customer">
+    Optionally send fulfillment notification email with tracking link.
+  </Step>
+  <Step title="Complete Fulfillment">
+    Confirm and create the fulfillment record.
+  </Step>
+</Steps>
+
+### Fulfillment Status
+
+Track fulfillment progress:
+
+- **Not Fulfilled**: No items shipped yet
+- **Partially Fulfilled**: Some items shipped, others pending
+- **Fulfilled**: All items shipped
+- **Returned**: Items returned by customer
+- **Canceled**: Fulfillment canceled
+
+### Shipping Labels
+
+Generate shipping labels through integrated providers:
+
+<CodeGroup>
+```typescript Shippo Integration
+{
+  carrier: "USPS",
+  service: "Priority Mail",
+  trackingNumber: "9400111899223344556677",
+  trackingUrl: "https://tools.usps.com/go/TrackConfirm...",
+  labelUrl: "https://shippo.com/labels/abc123.pdf"
+}
+```
+
+```typescript ShipEngine Integration
+{
+  carrier: "FedEx",
+  service: "FedEx Ground",
+  trackingNumber: "795123456789",
+  trackingUrl: "https://www.fedex.com/track?number=...",
+  labelUrl: "https://api.shipengine.com/labels/def456.pdf"
+}
+```
+</CodeGroup>
+
+## Payment Management
+
+### Payment Sessions
+
+Orders can have multiple payment attempts:
+
+- **Pending**: Payment initiated but not confirmed
+- **Authorized**: Payment approved but not captured
+- **Captured**: Funds transferred to merchant account
+- **Canceled**: Payment canceled or voided
+
+### Capturing Payments
+
+<Steps>
+  <Step title="Review Order">
+    Verify order details and confirm it's ready to fulfill.
+  </Step>
+  <Step title="Capture Payment">
+    Click "Capture Payment" to charge the customer's payment method.
+  </Step>
+  <Step title="Confirm Capture">
+    Verify capture succeeded and amount matches order total.
+  </Step>
+</Steps>
+
+<Warning>
+Once a payment is captured, it cannot be uncaptured. You can only refund if needed.
+</Warning>
+
+### Processing Refunds
+
+Refund payments for returns or cancellations:
+
+<Steps>
+  <Step title="Navigate to Order">
+    Open the order requiring a refund.
+  </Step>
+  <Step title="Select Refund Amount">
+    Choose full or partial refund amount.
+  </Step>
+  <Step title="Process Refund">
+    Submit refund through payment provider.
+  </Step>
+  <Step title="Verify Refund">
+    Confirm refund processed successfully.
+  </Step>
+</Steps>
+
+Refund processing times vary by payment provider:
+- Credit cards: 5-10 business days
+- PayPal: 1-3 business days
+- Bank transfers: 3-5 business days
+
+## Returns Management
+
+### Creating a Return
+
+<Steps>
+  <Step title="Initiate Return">
+    Click "Start Return" from the order details page.
+  </Step>
+  <Step title="Select Items">
+    Choose which items the customer is returning.
+  </Step>
+  <Step title="Specify Quantities">
+    Enter the quantity of each item being returned.
+  </Step>
+  <Step title="Add Return Reason">
+    Select from predefined reasons or add custom note.
+  </Step>
+  <Step title="Configure Refund">
+    Set refund amount (can be different from order total).
+  </Step>
+  <Step title="Create Return">
+    Submit return and notify customer of next steps.
+  </Step>
+</Steps>
+
+### Return Reasons
+
+Common return reasons:
+
+- **Wrong Size**: Item doesn't fit as expected
+- **Wrong Color**: Color differs from images
+- **Defective**: Product damaged or defective
+- **Changed Mind**: Customer no longer wants item
+- **Wrong Item**: Received incorrect product
+- **Not as Described**: Product doesn't match description
+- **Other**: Custom reason specified
+
+### Return Status Tracking
+
+<CardGroup cols={2}>
+  <Card title="Requested" icon="file-text">
+    Customer requested return, awaiting approval or shipping
+  </Card>
+  <Card title="Received" icon="package">
+    Return received at warehouse, ready for processing
+  </Card>
+  <Card title="Requires Action" icon="alert-triangle">
+    Return needs inspection or decision
+  </Card>
+  <Card title="Canceled" icon="x">
+    Return request canceled
+  </Card>
+</CardGroup>
+
+### Return Processing Workflow
+
+1. **Receive Return Items**: Customer ships items back
+2. **Inspect Condition**: Verify items match return request
+3. **Update Inventory**: Return items to stock if resellable
+4. **Process Refund**: Issue refund to customer
+5. **Close Return**: Mark return as complete
+
+## Claims Management
+
+Handle customer claims for missing, wrong, or damaged items.
+
+### Claim Types
+
+**Replace**: Customer wants replacement item sent
+
+**Refund**: Customer wants money back
+
+### Creating a Claim
+
+<Steps>
+  <Step title="Start Claim">
+    Click "Start Claim" from the order actions menu.
+  </Step>
+  <Step title="Select Claim Type">
+    Choose between replacement or refund claim.
+  </Step>
+  <Step title="Add Claim Items">
+    Select affected items and specify quantities.
+  </Step>
+  <Step title="Specify Claim Reason">
+    Choose from: Missing Item, Wrong Item, Production Failure, or Other.
+  </Step>
+  <Step title="Upload Evidence">
+    Add photos or documentation supporting the claim.
+  </Step>
+  <Step title="Add Tags">
+    Tag claim with categories for tracking (e.g., "quality", "shipping damage").
+  </Step>
+  <Step title="Create Additional Items">
+    For replacement claims, select replacement items to send.
+  </Step>
+  <Step title="Submit Claim">
+    Process claim and notify customer of resolution.
+  </Step>
+</Steps>
+
+### Claim Reasons
+
+<AccordionGroup>
+  <Accordion title="Missing Item">
+    Item was not included in the package. Requires investigation of packing process.
+  </Accordion>
+  
+  <Accordion title="Wrong Item">
+    Customer received different item than ordered. May require return of wrong item.
+  </Accordion>
+  
+  <Accordion title="Production Failure">
+    Product has manufacturing defect or quality issue.
+  </Accordion>
+  
+  <Accordion title="Other">
+    Custom reason for unique situations.
+  </Accordion>
+</AccordionGroup>
+
+### Claim Images
+
+Upload supporting documentation:
+
+- Product photos showing damage
+- Packaging condition
+- Labels or tags
+- Comparison with product images
+
+<Note>
+Claim images help verify issues and can be used for insurance or carrier disputes.
+</Note>
+
+## Order Timeline & Events
+
+All order actions are tracked in the order timeline:
+
+- **Order Placed**: Initial order creation
+- **Payment Authorized**: Payment approved
+- **Payment Captured**: Funds collected
+- **Items Fulfilled**: Fulfillment created
+- **Shipped**: Tracking information added
+- **Return Created**: Return request initiated
+- **Claim Filed**: Customer claim opened
+- **Refund Issued**: Money returned to customer
+- **Order Edited**: Changes made to order
+- **Status Updated**: Order status changed
+
+Each event includes:
+- Timestamp
+- User who performed action
+- Detailed description
+- Related entities (payments, fulfillments, etc.)
+
+## Manual Orders
+
+Create orders directly from the admin:
+
+<Steps>
+  <Step title="Click Create Order">
+    Start new order from the orders list.
+  </Step>
+  <Step title="Select or Create Customer">
+    Choose existing customer or create new profile.
+  </Step>
+  <Step title="Add Products">
+    Search and add products to the order.
+  </Step>
+  <Step title="Configure Pricing">
+    Adjust prices if needed for special cases.
+  </Step>
+  <Step title="Add Shipping Address">
+    Enter delivery address information.
+  </Step>
+  <Step title="Add Billing Address">
+    Enter billing information.
+  </Step>
+  <Step title="Choose Shipping Method">
+    Select shipping option and calculate cost.
+  </Step>
+  <Step title="Apply Discounts">
+    Add any applicable discount codes.
+  </Step>
+  <Step title="Select Payment Method">
+    Choose how order will be paid (existing payment or manual).
+  </Step>
+  <Step title="Create Order">
+    Submit order for processing.
+  </Step>
+</Steps>
+
+## Draft Orders
+
+Create draft orders for quotes or later processing:
+
+- Build order without immediate payment
+- Send payment link to customer
+- Convert to order when ready
+- Edit freely before finalization
+- Set expiration dates for quotes
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Order Processing">
+    - Process orders promptly within 24 hours
+    - Verify addresses before fulfillment
+    - Capture payments before shipping
+    - Send tracking information immediately
+    - Monitor for fraud indicators
+  </Accordion>
+  
+  <Accordion title="Customer Communication">
+    - Send order confirmations immediately
+    - Provide tracking updates proactively
+    - Respond to inquiries within 24 hours
+    - Set clear expectations for delivery times
+    - Follow up after delivery
+  </Accordion>
+  
+  <Accordion title="Returns & Claims">
+    - Make return process easy for customers
+    - Inspect returned items promptly
+    - Process refunds within committed timeframe
+    - Document claim evidence thoroughly
+    - Use data to identify quality issues
+  </Accordion>
+  
+  <Accordion title="Inventory Management">
+    - Reserve inventory when orders are placed
+    - Update stock after fulfillment
+    - Return items to stock after inspection
+    - Track inventory movements accurately
+    - Monitor for overselling
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+**Payment capture fails**
+- Verify payment method is still valid
+- Check for sufficient funds
+- Review payment provider status
+- Contact customer for alternative payment
+
+**Fulfillment issues**
+- Confirm inventory is available
+- Verify shipping address is complete
+- Check carrier service availability
+- Review location stock levels
+
+**Return not processing**
+- Ensure return items match order
+- Verify refund amount is correct
+- Check payment provider refund limits
+- Review return status and history
+
+**Tracking not updating**
+- Verify tracking number is correct
+- Check carrier website directly
+- Allow 24-48 hours for initial scan
+- Contact carrier for package location

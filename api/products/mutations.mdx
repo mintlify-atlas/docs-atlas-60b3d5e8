@@ -1,0 +1,530 @@
+---
+title: Product Mutations
+description: Create, update, and delete products via the Openfront GraphQL API
+---
+
+## Create Product
+
+Create a new product with variants and options.
+
+```graphql
+mutation CreateProduct {
+  createProduct(
+    data: {
+      title: "Vintage T-Shirt"
+      handle: "vintage-tee"
+      subtitle: "Classic cotton tee"
+      status: "draft"
+      discountable: true
+      productType: { connect: { id: "..." } }
+      productCategory: { connect: { id: "..." } }
+      productCollection: { connect: { id: "..." } }
+      productTags: {
+        connect: [{ id: "..." }]
+      }
+    }
+  ) {
+    id
+    title
+    handle
+    status
+  }
+}
+```
+
+### Parameters
+
+<ParamField path="title" type="string" required>
+  Product title
+</ParamField>
+
+<ParamField path="handle" type="string">
+  URL-friendly identifier (auto-generated from title if not provided)
+</ParamField>
+
+<ParamField path="subtitle" type="string">
+  Product subtitle or tagline
+</ParamField>
+
+<ParamField path="description" type="document">
+  Rich text product description
+</ParamField>
+
+<ParamField path="status" type="string">
+  Product status: `draft`, `proposed`, `published`, `rejected`
+  
+  Default: `draft`
+</ParamField>
+
+<ParamField path="isGiftcard" type="boolean">
+  Whether this is a gift card product
+  
+  Default: `false`
+</ParamField>
+
+<ParamField path="discountable" type="boolean">
+  Whether discounts can be applied to this product
+  
+  Default: `true`
+</ParamField>
+
+<ParamField path="productType" type="relation">
+  Connect to an existing product type
+  
+  ```graphql
+  productType: { connect: { id: "..." } }
+  ```
+</ParamField>
+
+<ParamField path="productCollection" type="relation">
+  Connect to a product collection
+  
+  ```graphql
+  productCollection: { connect: { id: "..." } }
+  ```
+</ParamField>
+
+<ParamField path="productCategory" type="relation">
+  Connect to a product category
+  
+  ```graphql
+  productCategory: { connect: { id: "..." } }
+  ```
+</ParamField>
+
+<ParamField path="productTags" type="array">
+  Connect multiple product tags
+  
+  ```graphql
+  productTags: { connect: [{ id: "..." }, { id: "..." }] }
+  ```
+</ParamField>
+
+<ParamField path="salesChannels" type="array">
+  Connect sales channels where product is available
+  
+  ```graphql
+  salesChannels: { connect: [{ id: "..." }] }
+  ```
+</ParamField>
+
+## Update Product
+
+Update an existing product.
+
+```graphql
+mutation UpdateProduct {
+  updateProduct(
+    where: { id: "..." }
+    data: {
+      title: "Updated Title"
+      status: "published"
+      subtitle: "New subtitle"
+    }
+  ) {
+    id
+    title
+    status
+    updatedAt
+  }
+}
+```
+
+### Update Product Images
+
+```graphql
+mutation UpdateProductImages {
+  updateProduct(
+    where: { id: "..." }
+    data: {
+      productImages: {
+        create: [
+          {
+            imagePath: "/uploads/product-1.jpg"
+            sortOrder: 0
+          }
+        ]
+      }
+    }
+  ) {
+    id
+    productImages {
+      id
+      imagePath
+      sortOrder
+    }
+  }
+}
+```
+
+### Update Product Variants
+
+```graphql
+mutation UpdateProductVariants {
+  updateProduct(
+    where: { id: "..." }
+    data: {
+      productVariants: {
+        create: [
+          {
+            title: "Small / Blue"
+            sku: "VT-SM-BLU"
+            inventoryQuantity: 100
+            manageInventory: true
+            allowBackorder: false
+          }
+        ]
+        update: [
+          {
+            where: { id: "..." }
+            data: { inventoryQuantity: 50 }
+          }
+        ]
+      }
+    }
+  ) {
+    id
+    productVariants {
+      id
+      title
+      sku
+      inventoryQuantity
+    }
+  }
+}
+```
+
+## Delete Product
+
+Delete a product and its associated data.
+
+```graphql
+mutation DeleteProduct {
+  deleteProduct(where: { id: "..." }) {
+    id
+    title
+  }
+}
+```
+
+<Warning>
+Deleting a product will also delete:
+- Product variants
+- Product images
+- Product options and values
+- Money amounts (pricing)
+
+Orders containing this product will retain a snapshot and are not affected.
+</Warning>
+
+## Create Product with Variants
+
+Complete example creating a product with options and variants.
+
+```graphql
+mutation CreateProductWithVariants {
+  createProduct(
+    data: {
+      title: "Classic T-Shirt"
+      handle: "classic-tee"
+      status: "published"
+      discountable: true
+      
+      # Create product options
+      productOptions: {
+        create: [
+          {
+            name: "Size"
+            values: {
+              create: [
+                { value: "Small" }
+                { value: "Medium" }
+                { value: "Large" }
+              ]
+            }
+          }
+          {
+            name: "Color"
+            values: {
+              create: [
+                { value: "Black" }
+                { value: "White" }
+                { value: "Blue" }
+              ]
+            }
+          }
+        ]
+      }
+      
+      # Create variants for each combination
+      productVariants: {
+        create: [
+          {
+            title: "Small / Black"
+            sku: "CT-SM-BLK"
+            inventoryQuantity: 50
+            manageInventory: true
+            moneyAmounts: {
+              create: [
+                {
+                  amount: 2999
+                  currency: { connect: { code: "USD" } }
+                }
+              ]
+            }
+          }
+          {
+            title: "Medium / Black"
+            sku: "CT-MD-BLK"
+            inventoryQuantity: 75
+            manageInventory: true
+            moneyAmounts: {
+              create: [
+                {
+                  amount: 2999
+                  currency: { connect: { code: "USD" } }
+                }
+              ]
+            }
+          }
+        ]
+      }
+      
+      # Add product images
+      productImages: {
+        create: [
+          {
+            imagePath: "/uploads/tee-front.jpg"
+            sortOrder: 0
+          }
+          {
+            imagePath: "/uploads/tee-back.jpg"
+            sortOrder: 1
+          }
+        ]
+      }
+    }
+  ) {
+    id
+    title
+    handle
+    productOptions {
+      id
+      name
+      values { value }
+    }
+    productVariants {
+      id
+      title
+      sku
+      inventoryQuantity
+      moneyAmounts {
+        amount
+        currency { code }
+      }
+    }
+  }
+}
+```
+
+## Bulk Operations
+
+### Publish Multiple Products
+
+```graphql
+mutation PublishProducts {
+  updateProducts(
+    where: [
+      { id: "prod_1" }
+      { id: "prod_2" }
+      { id: "prod_3" }
+    ]
+    data: {
+      status: "published"
+    }
+  ) {
+    id
+    title
+    status
+  }
+}
+```
+
+### Update Product Category
+
+```graphql
+mutation UpdateCategory {
+  updateProducts(
+    where: [
+      { id: "prod_1" }
+      { id: "prod_2" }
+    ]
+    data: {
+      productCategory: { connect: { id: "cat_new" } }
+    }
+  ) {
+    id
+    title
+    productCategory { name }
+  }
+}
+```
+
+## Product Variants
+
+### Create Variant
+
+```graphql
+mutation CreateVariant {
+  createProductVariant(
+    data: {
+      product: { connect: { id: "..." } }
+      title: "XL / Red"
+      sku: "CT-XL-RED"
+      barcode: "123456789"
+      inventoryQuantity: 100
+      manageInventory: true
+      allowBackorder: false
+      
+      # Pricing
+      moneyAmounts: {
+        create: [
+          {
+            amount: 3499
+            currency: { connect: { code: "USD" } }
+          }
+        ]
+      }
+      
+      # Dimensions
+      measurements: {
+        create: [
+          { type: "weight", value: 200, unit: "g" }
+          { type: "length", value: 30, unit: "cm" }
+          { type: "width", value: 20, unit: "cm" }
+          { type: "height", value: 2, unit: "cm" }
+        ]
+      }
+      
+      # Option values
+      productOptions: {
+        connect: [
+          { id: "optval_size_xl" }
+          { id: "optval_color_red" }
+        ]
+      }
+    }
+  ) {
+    id
+    title
+    sku
+    inventoryQuantity
+  }
+}
+```
+
+### Update Variant Inventory
+
+```graphql
+mutation UpdateInventory {
+  updateProductVariant(
+    where: { id: "..." }
+    data: {
+      inventoryQuantity: 75
+    }
+  ) {
+    id
+    sku
+    inventoryQuantity
+  }
+}
+```
+
+### Update Variant Pricing
+
+```graphql
+mutation UpdateVariantPricing {
+  updateProductVariant(
+    where: { id: "..." }
+    data: {
+      moneyAmounts: {
+        update: [
+          {
+            where: { id: "..." }
+            data: { amount: 2499 }
+          }
+        ]
+        create: [
+          {
+            amount: 24
+            currency: { connect: { code: "EUR" } }
+            region: { connect: { id: "..." } }
+          }
+        ]
+      }
+    }
+  ) {
+    id
+    moneyAmounts {
+      amount
+      currency { code }
+      region { name }
+    }
+  }
+}
+```
+
+## Access Control
+
+<Note>
+Product mutations require the `canManageProducts` permission. Only authenticated users with this permission can create, update, or delete products.
+</Note>
+
+## Validation Rules
+
+- **Title**: Required field
+- **Handle**: Must be unique across all products
+- **SKU**: Must be unique across all variants (if provided)
+- **Inventory**: Cannot be negative when `manageInventory` is true
+- **Pricing**: Amount must be a positive integer (cents)
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Use unique, descriptive SKUs">
+    Create SKU patterns that include product code, size, and color:
+    - `TSHIRT-SM-BLK` instead of `T1`
+    - Makes inventory management easier
+    - Helps prevent fulfillment errors
+  </Accordion>
+  
+  <Accordion title="Set product status appropriately">
+    - Use `draft` for products still being configured
+    - Use `proposed` for products awaiting approval
+    - Use `published` for products ready to sell
+    - Use `rejected` for discontinued products
+  </Accordion>
+  
+  <Accordion title="Configure inventory settings">
+    - Enable `manageInventory` for physical products
+    - Set `allowBackorder` based on your fulfillment capabilities
+    - Update inventory via stock movements for audit trails
+  </Accordion>
+  
+  <Accordion title="Add multiple images">
+    - Include front, back, and detail shots
+    - Use `sortOrder` to control display order
+    - First image becomes the product thumbnail
+  </Accordion>
+</AccordionGroup>
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Product Queries" icon="search" href="/api/products/queries">
+    Query products and variants
+  </Card>
+  <Card title="Product Management" icon="box" href="/admin/products">
+    Admin UI for products
+  </Card>
+</CardGroup>

@@ -1,0 +1,177 @@
+---
+title: Introduction to Openfront
+description: Enterprise e-commerce platform built on Next.js and KeystoneJS with advanced features for modern online stores
+---
+
+# Welcome to Openfront
+
+Openfront is a comprehensive, enterprise-grade e-commerce platform that provides everything you need to build and manage sophisticated online stores. Built with Next.js 15 and KeystoneJS 6, Openfront delivers a powerful admin dashboard, customer storefront, payment processing, inventory management, and advanced e-commerce features out of the box.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get your first Openfront store running in minutes
+  </Card>
+  <Card title="Installation" icon="download" href="/installation">
+    Complete setup guide for all deployment options
+  </Card>
+  <Card title="Environment Variables" icon="gear" href="/environment-variables">
+    Configure your Openfront instance
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Explore the GraphQL API
+  </Card>
+</CardGroup>
+
+## What is Openfront?
+
+Openfront is part of an ecosystem of open-source commerce tools designed for businesses that need more than basic e-commerce functionality. Whether you're building a small online store or a multi-regional enterprise platform, Openfront scales with your needs.
+
+<Note>
+Openfront includes **78+ sophisticated data models** covering every aspect of e-commerce operations, from product catalog management to complex claims processing and multi-regional commerce.
+</Note>
+
+## Key Features
+
+### Admin Dashboard
+Your control center for managing all aspects of your e-commerce business. From here you can:
+- Manage products, variants, and inventory across multiple locations
+- Process orders and handle fulfillment workflows
+- Manage customers and analyze segmentation
+- Configure payments and shipping integrations
+- Monitor analytics and business performance
+- Handle returns, exchanges, and claims
+
+### Customer Storefront
+A modern, mobile-responsive shopping experience that includes:
+- Advanced product browsing with search and filtering
+- Persistent shopping cart with guest and authenticated checkout
+- Multi-step checkout with payment and shipping options
+- Customer accounts with order history and tracking
+- Gift card purchases and redemption
+
+### Payment & Fulfillment
+Integrated payment and shipping processing with:
+- **Payment Providers**: Stripe, PayPal, and manual payment support
+- **Shipping Providers**: Shippo, ShipEngine, and manual shipping
+- Multi-currency support with automatic conversion
+- Real-time shipping rate calculation
+- Automated label generation and tracking
+
+### Enterprise Features
+
+<CardGroup cols={2}>
+  <Card title="Multi-Regional Commerce" icon="globe">
+    Global support with multiple currencies, regional pricing, and tax management
+  </Card>
+  <Card title="Advanced Inventory" icon="boxes-stacked">
+    Multi-location inventory with stock movements and backorder management
+  </Card>
+  <Card title="Gift Cards" icon="gift">
+    Complete lifecycle management from creation to redemption
+  </Card>
+  <Card title="Claims & Returns" icon="arrow-rotate-left">
+    Sophisticated return and refund processing workflows
+  </Card>
+  <Card title="Analytics Dashboard" icon="chart-line">
+    Real-time business insights and comprehensive reporting
+  </Card>
+  <Card title="Discount System" icon="tags">
+    Flexible promotions, discount rules, and automated campaigns
+  </Card>
+</CardGroup>
+
+## AI Assistant
+
+Every Openfront instance comes with a built-in AI Assistant powered by the Model Context Protocol (MCP).
+
+- **Direct Management**: Add products, change prices, and configure regions using natural language
+- **Permission Safe**: The AI uses your logged-in session, ensuring it can only perform actions your user role allows
+- **Workflow Efficiency**: Skip the dashboard menus and manage your store through a simple chat interface
+
+## Technology Stack
+
+Openfront is built on modern, production-ready technologies:
+
+- **Frontend**: Next.js 15 with App Router and React 19
+- **Backend**: KeystoneJS 6 with GraphQL API
+- **Database**: PostgreSQL with Prisma ORM
+- **Styling**: Tailwind CSS v4 with shadcn/ui components
+- **Authentication**: Session-based auth with role-based permissions
+- **Payments**: Stripe and PayPal integrations
+- **Shipping**: Shippo and ShipEngine support
+
+## Architecture Overview
+
+```
+openfront/
+├── app/                    # Next.js App Router
+│   ├── dashboard/         # Admin platform interface
+│   ├── (storefront)/      # Customer-facing pages
+│   └── api/              # API endpoints and webhooks
+├── features/
+│   ├── keystone/         # Backend models and GraphQL schema
+│   ├── platform/         # Admin platform components
+│   ├── storefront/       # Frontend components and screens
+│   └── integrations/     # Payment and shipping adapters
+└── components/           # Shared UI components
+```
+
+## Data Models
+
+Openfront includes 78+ sophisticated data models covering:
+
+- Product catalog with variants, options, and collections
+- Order management with fulfillment and tracking
+- Customer and user management with roles
+- Payment processing with multiple providers
+- Shipping operations with label generation
+- Analytics and reporting
+- Gift cards and discounts
+- Claims and returns processing
+- Multi-regional settings
+
+<Note>
+For comprehensive technical details about the platform architecture, schema, and features, refer to the [Platform Documentation](https://docs.openship.org/docs/openfront/ecommerce/).
+</Note>
+
+## Security & Permissions
+
+Openfront includes enterprise-grade security features:
+
+### Role-Based Access Control
+- Granular permissions for products, orders, customers, and more
+- Custom role creation with specific permission sets
+- API key and OAuth token authentication
+- Customer token support for integrations
+
+### Security Features
+- Session-based authentication with secure cookies
+- API key authentication with IP restrictions
+- OAuth 2.0 support for third-party apps
+- Data encryption for sensitive information
+- Webhook signature verification
+- Comprehensive audit trails
+
+## Getting Started
+
+Ready to build your store? Choose your path:
+
+<CardGroup cols={2}>
+  <Card title="Quick Deploy" icon="zap" href="/quickstart">
+    Get a demo store running in under 5 minutes
+  </Card>
+  <Card title="Local Development" icon="laptop-code" href="/installation">
+    Set up a full development environment
+  </Card>
+</CardGroup>
+
+## Community & Support
+
+- **Documentation**: Comprehensive guides at [docs.openship.org](https://docs.openship.org/docs/openfront/ecommerce/)
+- **GitHub**: Report issues and contribute on [GitHub](https://github.com/openshiporg/openfront)
+- **Demo**: Try the live demo at [impossible-tees.openship.org](https://impossible-tees.openship.org)
+- **Video**: Watch the full demo on [YouTube](https://youtu.be/jz0ZZmtBHgo)
+
+<Warning>
+**Production Ready**: Openfront is production-ready and can be deployed to Vercel, Railway, Docker, or any Node.js hosting environment.
+</Warning>

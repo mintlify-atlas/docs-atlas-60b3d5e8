@@ -1,0 +1,261 @@
+---
+title: 'Customer Queries'
+description: 'Query customer data, orders, and account information'
+---
+
+## Overview
+
+The Openfront platform provides GraphQL queries to retrieve customer data, including user information, orders, accounts, and invoices.
+
+## Get Customer Orders
+
+Retrieve a list of orders for the authenticated customer.
+
+### GraphQL Query
+
+```graphql
+query GetCustomerOrders($limit: Int, $offset: Int) {
+  getCustomerOrders(limit: $limit, offset: $offset)
+}
+```
+
+<ParamField query="limit" type="Int">
+  Maximum number of orders to return
+</ParamField>
+
+<ParamField query="offset" type="Int">
+  Number of orders to skip for pagination
+</ParamField>
+
+### Response
+
+Returns a JSON object containing:
+
+<ResponseField name="orders" type="array">
+  Array of order objects
+  <ResponseField name="id" type="string">
+    Unique order identifier
+  </ResponseField>
+  <ResponseField name="displayId" type="number">
+    Human-readable order number
+  </ResponseField>
+  <ResponseField name="status" type="string">
+    Order status (pending, processing, completed, canceled)
+  </ResponseField>
+  <ResponseField name="total" type="string">
+    Total order amount
+  </ResponseField>
+  <ResponseField name="createdAt" type="string">
+    ISO 8601 timestamp of order creation
+  </ResponseField>
+</ResponseField>
+
+### Example
+
+```graphql
+query {
+  getCustomerOrders(limit: 10, offset: 0)
+}
+```
+
+## Get Customer Order
+
+Retrieve details for a specific order.
+
+### GraphQL Query
+
+```graphql
+query GetCustomerOrder($orderId: ID!, $secretKey: String) {
+  getCustomerOrder(orderId: $orderId, secretKey: $secretKey)
+}
+```
+
+<ParamField query="orderId" type="ID" required>
+  Unique identifier of the order
+</ParamField>
+
+<ParamField query="secretKey" type="String">
+  Secret key for guest order access (required for unauthenticated orders)
+</ParamField>
+
+### Response
+
+Returns a JSON object with complete order details:
+
+<ResponseField name="id" type="string">
+  Order unique identifier
+</ResponseField>
+
+<ResponseField name="displayId" type="number">
+  Human-readable order number
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current order status
+</ResponseField>
+
+<ResponseField name="lineItems" type="array">
+  Array of items in the order
+</ResponseField>
+
+<ResponseField name="shippingAddress" type="object">
+  Delivery address details
+</ResponseField>
+
+<ResponseField name="payments" type="array">
+  Payment information for the order
+</ResponseField>
+
+## Get Customer Accounts
+
+Retrieve business accounts associated with the authenticated customer.
+
+### GraphQL Query
+
+```graphql
+query GetCustomerAccounts($limit: Int, $offset: Int) {
+  getCustomerAccounts(limit: $limit, offset: $offset)
+}
+```
+
+<ParamField query="limit" type="Int">
+  Maximum number of accounts to return
+</ParamField>
+
+<ParamField query="offset" type="Int">
+  Number of accounts to skip for pagination
+</ParamField>
+
+### Response
+
+<ResponseField name="accounts" type="array">
+  Array of business account objects
+  <ResponseField name="id" type="string">
+    Account unique identifier
+  </ResponseField>
+  <ResponseField name="totalAmount" type="number">
+    Total outstanding balance
+  </ResponseField>
+  <ResponseField name="paidAmount" type="number">
+    Total amount paid
+  </ResponseField>
+  <ResponseField name="creditLimit" type="number">
+    Maximum credit limit
+  </ResponseField>
+  <ResponseField name="currency" type="object">
+    Account currency details
+  </ResponseField>
+</ResponseField>
+
+## Get Customer Account
+
+Retrieve details for a specific business account.
+
+### GraphQL Query
+
+```graphql
+query GetCustomerAccount($accountId: ID!) {
+  getCustomerAccount(accountId: $accountId)
+}
+```
+
+<ParamField query="accountId" type="ID" required>
+  Unique identifier of the account
+</ParamField>
+
+### Response
+
+Returns detailed account information including line items and payment history.
+
+## Get Customer Paid Invoices
+
+Retrieve paid invoices for the authenticated customer.
+
+### GraphQL Query
+
+```graphql
+query GetCustomerPaidInvoices($limit: Int, $offset: Int) {
+  getCustomerPaidInvoices(limit: $limit, offset: $offset)
+}
+```
+
+<ParamField query="limit" type="Int">
+  Maximum number of invoices to return
+</ParamField>
+
+<ParamField query="offset" type="Int">
+  Number of invoices to skip for pagination
+</ParamField>
+
+### Response
+
+<ResponseField name="invoices" type="array">
+  Array of paid invoice objects
+  <ResponseField name="id" type="string">
+    Invoice unique identifier
+  </ResponseField>
+  <ResponseField name="status" type="string">
+    Invoice status
+  </ResponseField>
+  <ResponseField name="totalAmount" type="number">
+    Invoice total amount
+  </ResponseField>
+  <ResponseField name="paidAt" type="string">
+    Payment timestamp
+  </ResponseField>
+</ResponseField>
+
+## Standard User Queries
+
+Query users directly using the KeystoneJS GraphQL API:
+
+```graphql
+query GetUsers {
+  users {
+    id
+    name
+    email
+    phone
+    hasAccount
+    customerGroups {
+      id
+      name
+    }
+    addresses {
+      id
+      address1
+      city
+      province
+      postalCode
+      country {
+        iso2
+        name
+      }
+    }
+    orders {
+      id
+      displayId
+      status
+      total
+    }
+  }
+}
+```
+
+### Virtual Fields
+
+<ResponseField name="firstName" type="string">
+  Extracted from the user's full name
+</ResponseField>
+
+<ResponseField name="lastName" type="string">
+  Extracted from the user's full name
+</ResponseField>
+
+<ResponseField name="activeCartId" type="string">
+  ID of the user's current active cart (if exists)
+</ResponseField>
+
+<ResponseField name="billingAddress" type="object">
+  Primary billing address
+</ResponseField>

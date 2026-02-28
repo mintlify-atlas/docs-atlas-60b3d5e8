@@ -1,0 +1,879 @@
+---
+title: Authentication & Authorization
+description: Learn about Openfront's multi-layered authentication system including session-based auth, OAuth 2.0, API keys, and customer tokens
+---
+
+## Overview
+
+Openfront implements a comprehensive authentication system supporting multiple auth methods:
+
+- **Session-based authentication** - Cookie-based sessions for admin users and customers
+- **OAuth 2.0** - Third-party app authorization with scopes
+- **API keys** - Programmatic access with scope-based permissions
+- **Customer tokens** - Special tokens for business account integrations
+
+<Note>
+All authentication logic is centralized in `features/keystone/index.ts` within the custom `statelessSessions` function.
+</Note>
+
+## Authentication Methods
+
+```mermaid
+graph TB
+    A[Incoming Request] --> B{Auth Header?}
+    B -->|Bearer Token| C{Token Type?}
+    B -->|No Header| D[Check Cookie]
+    
+    C -->|Starts with 'of_'| E[API Key Auth]
+    C -->|Starts with 'ctok_'| F[Customer Token Auth]
+    C -->|Other| G[OAuth Token Auth]
+    
+    D --> H[Session Cookie Auth]
+    
+    E --> I[Validate API Key]
+    F --> J[Validate Customer Token]
+    G --> K[Validate OAuth Token]
+    H --> L[Unseal Session]
+    
+    I --> M[Return Session with Scopes]
+    J --> M
+    K --> M
+    L --> M
+```
+
+## Session-Based Authentication
+
+### How It Works
+
+Openfront uses **Iron-sealed stateless sessions** stored in HTTP-only cookies. Sessions don't require database lookups - all data is encrypted in the cookie itself.
+
+### Session Configuration
+
+```typescript features/keystone/index.ts
+const sessionConfig = {
+  maxAge: 60 * 60 * 24 * 360, // 360 days
+  secret: process.env.SESSION_SECRET,
+  cookieName: "keystonejs-session",
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax",
+};
+```
+
+<Warning>
+**Security**: The `SESSION_SECRET` must be at least 32 characters long and kept secure. Never commit it to version control.
+</Warning>
+
+### Session Data Structure
+
+When a user signs in, their session contains:
+
+```typescript
+{
+  itemId: "user_123",           // User ID
+  listKey: "User",              // Model name
+  data: {                       // User data
+    id: "user_123",
+    name: "John Doe",
+    email: "john@example.com",
+    role: {                     // Role with permissions
+      canAccessDashboard: true,
+      canManageProducts: true,
+      canManageOrders: true,
+      // ... more permissions
+    }
+  }
+}
+```
+
+### Authentication Flow
+
+<Steps>
+  <Step title="User submits credentials">
+    User provides email and password via login form.
+    
+    ```graphql
+    mutation SignIn {
+      authenticateUserWithPassword(
+        email: "user@example.com"
+        password: "secure-password"
+      ) {
+        ... on UserAuthenticationWithPasswordSuccess {
+          sessionToken
+          item {
+            id
+            name
+            email
+          }
+        }
+        ... on UserAuthenticationWithPasswordFailure {
+          message
+        }
+      }
+    }
+    ```
+  </Step>
+  
+  <Step title="Keystone validates credentials">
+    Password is verified using bcrypt hash comparison.
+  </Step>
+  
+  <Step title="Session created and sealed">
+    Session data is encrypted using Iron and set as HTTP-only cookie.
+    
+    ```typescript
+    const sealedData = await Iron.seal(sessionData, secret, {
+      ttl: maxAge * 1000,
+    });
+    
+    context.res.setHeader(
+      "Set-Cookie",
+      cookie.serialize(cookieName, sealedData, {
+        maxAge,
+        httpOnly: true,
+        secure: true,
+        sameSite: "lax",
+      })
+    );
+    ```
+  </Step>
+  
+  <Step title="Subsequent requests include cookie">
+    Browser automatically sends session cookie with each request.
+  </Step>
+  
+  <Step title="Session unsealed and validated">
+    Cookie is decrypted and user permissions are checked.
+    
+    ```typescript
+    const cookies = cookie.parse(context.req.headers.cookie || "");
+    const token = cookies[cookieName];
+    const session = await Iron.unseal(token, secret, ironOptions);
+    ```
+  </Step>
+</Steps>
+
+### Session Endpoints
+
+**Sign In**
+```graphql
+mutation {
+  authenticateUserWithPassword(
+    email: "user@example.com"
+    password: "password123"
+  ) {
+    ... on UserAuthenticationWithPasswordSuccess {
+      sessionToken
+      item { id name email }
+    }
+  }
+}
+```
+
+**Sign Out**
+```graphql
+mutation {
+  endSession
+}
+```
+
+**Current User**
+```graphql
+query {
+  authenticatedItem {
+    ... on User {
+      id
+      name
+      email
+      role {
+        canAccessDashboard
+        canManageProducts
+      }
+    }
+  }
+}
+```
+
+## OAuth 2.0 Authentication
+
+### OAuth Apps
+
+Third-party applications can integrate with Openfront using OAuth 2.0. Each app is registered with:
+
+```typescript
+OAuthApp:
+- name: "My Integration App"
+- clientId: "app_abc123"
+- clientSecret: "secret_xyz789" (hashed)
+- redirectUris: ["https://app.com/callback"]
+- scopes: ["read_orders", "write_products"]
+- status: "active" | "inactive" | "suspended"
+```
+
+### OAuth Flow
+
+<Steps>
+  <Step title="Authorization Request">
+    App redirects user to Openfront authorization page.
+    
+    ```
+    GET /oauth/authorize?
+      client_id=app_abc123&
+      redirect_uri=https://app.com/callback&
+      response_type=code&
+      scope=read_orders+write_products&
+      state=random_state_string
+    ```
+  </Step>
+  
+  <Step title="User Grants Permission">
+    User reviews requested scopes and approves or denies.
+  </Step>
+  
+  <Step title="Authorization Code Issued">
+    Openfront redirects back with authorization code.
+    
+    ```
+    https://app.com/callback?
+      code=auth_code_123&
+      state=random_state_string
+    ```
+  </Step>
+  
+  <Step title="Token Exchange">
+    App exchanges code for access token.
+    
+    ```graphql
+    mutation ExchangeOAuthCode {
+      exchangeOAuthCode(
+        code: "auth_code_123"
+        clientId: "app_abc123"
+        clientSecret: "secret_xyz789"
+      ) {
+        accessToken
+        refreshToken
+        expiresIn
+        tokenType
+      }
+    }
+    ```
+  </Step>
+  
+  <Step title="API Access">
+    App uses access token in Authorization header.
+    
+    ```bash
+    curl -H "Authorization: Bearer access_token_xyz" \
+      https://api.openfront.com/graphql
+    ```
+  </Step>
+</Steps>
+
+### OAuth Token Validation
+
+When a request includes an OAuth token, Openfront validates it:
+
+```typescript features/keystone/index.ts (lines 192-236)
+const authHeader = context.req.headers.authorization;
+
+if (authHeader?.startsWith("Bearer ")) {
+  const accessToken = authHeader.replace("Bearer ", "");
+  
+  // Find OAuth token in database
+  const oauthToken = await context.sudo().query.OAuthToken.findOne({
+    where: { token: accessToken },
+    query: `id clientId scopes expiresAt tokenType isRevoked user { id }`
+  });
+  
+  // Validate token
+  if (oauthToken) {
+    if (oauthToken.tokenType !== "access_token") return;
+    if (oauthToken.isRevoked === "true") return;
+    if (new Date() > new Date(oauthToken.expiresAt)) return;
+    
+    // Check if app is active
+    const oauthApp = await context.sudo().query.OAuthApp.findOne({
+      where: { clientId: oauthToken.clientId },
+      query: `id status`
+    });
+    
+    if (!oauthApp || oauthApp.status !== 'active') return;
+    
+    // Return session with OAuth scopes
+    return { 
+      itemId: oauthToken.user.id, 
+      listKey: "User",
+      oauthScopes: oauthToken.scopes
+    };
+  }
+}
+```
+
+### OAuth Scopes
+
+Openfront supports fine-grained permission scopes:
+
+<AccordionGroup>
+  <Accordion title="Product Scopes">
+    - `read_products` - View products and inventory
+    - `write_products` - Manage products and inventory
+  </Accordion>
+  
+  <Accordion title="Order Scopes">
+    - `read_orders` - View orders and customer information
+    - `write_orders` - Manage orders and fulfillments
+  </Accordion>
+  
+  <Accordion title="Customer Scopes">
+    - `read_customers` - View customer information
+    - `write_customers` - Manage customer accounts
+  </Accordion>
+  
+  <Accordion title="Fulfillment Scopes">
+    - `read_fulfillments` - View fulfillment information
+    - `write_fulfillments` - Manage fulfillments and shipping
+  </Accordion>
+  
+  <Accordion title="Payment Scopes">
+    - `read_payments` - View payment information
+    - `write_payments` - Process payments and refunds
+  </Accordion>
+  
+  <Accordion title="Discount Scopes">
+    - `read_discounts` - View discount codes
+    - `write_discounts` - Manage discount codes
+  </Accordion>
+  
+  <Accordion title="Other Scopes">
+    - `read_gift_cards`, `write_gift_cards`
+    - `read_returns`, `write_returns`
+    - `read_sales_channels`, `write_sales_channels`
+    - `read_webhooks`, `write_webhooks`
+    - `read_apps`, `write_apps`
+  </Accordion>
+</AccordionGroup>
+
+## API Key Authentication
+
+### Creating API Keys
+
+API keys provide programmatic access with scope-based permissions. They're ideal for server-to-server integrations.
+
+```graphql
+mutation CreateApiKey {
+  createApiKey(
+    data: {
+      name: "Production Bot"
+      scopes: ["read_orders", "write_orders"]
+      status: "active"
+      expiresAt: "2025-12-31T23:59:59Z"
+      restrictedToIPs: ["192.168.1.100", "10.0.0.50"]
+    }
+  ) {
+    id
+    name
+    tokenPreview
+    # Full token only shown once at creation
+  }
+}
+```
+
+<Warning>
+**Important**: The full API key token (e.g., `of_1234567890abcdef`) is only shown **once** during creation. Store it securely - it cannot be retrieved later.
+</Warning>
+
+### API Key Format
+
+Openfront API keys follow this format:
+
+```
+of_[random_string]
+```
+
+Example: `of_sk_test_51A2B3C4D5E6F7G8H9I0J`
+
+### API Key Validation
+
+When a request includes an API key, Openfront performs comprehensive validation:
+
+```typescript features/keystone/index.ts (lines 76-189)
+if (accessToken.startsWith("of_")) {
+  // Get all active API keys
+  const apiKeys = await context.sudo().query.ApiKey.findMany({
+    where: { status: { equals: 'active' } },
+    query: `
+      id name scopes status expiresAt usageCount
+      restrictedToIPs tokenSecret { isSet }
+      user { id }
+    `,
+  });
+  
+  // Test token against each API key using bcrypt
+  let matchingApiKey = null;
+  for (const apiKey of apiKeys) {
+    if (!apiKey.tokenSecret?.isSet) continue;
+    
+    const fullApiKey = await context.sudo().db.ApiKey.findOne({
+      where: { id: apiKey.id },
+    });
+    
+    // Verify using bcryptjs (same as Keystone password field)
+    const isValid = await bcryptjs.compare(
+      accessToken, 
+      fullApiKey.tokenSecret
+    );
+    
+    if (isValid) {
+      matchingApiKey = apiKey;
+      break;
+    }
+  }
+  
+  if (!matchingApiKey) return; // Invalid key
+  
+  // Check IP restrictions
+  if (matchingApiKey.restrictedToIPs?.length > 0) {
+    const clientIP = context.req.headers['x-forwarded-for'] || 
+                     context.req.connection?.remoteAddress;
+    
+    if (!matchingApiKey.restrictedToIPs.includes(clientIP)) {
+      return; // IP not allowed
+    }
+  }
+  
+  // Check expiration
+  if (matchingApiKey.expiresAt && 
+      new Date() > new Date(matchingApiKey.expiresAt)) {
+    // Auto-revoke expired keys
+    await context.sudo().query.ApiKey.updateOne({
+      where: { id: matchingApiKey.id },
+      data: { status: 'revoked' },
+    });
+    return;
+  }
+  
+  // Update usage statistics
+  const today = new Date().toISOString().split('T')[0];
+  const usage = matchingApiKey.usageCount || { total: 0, daily: {} };
+  usage.total = (usage.total || 0) + 1;
+  usage.daily[today] = (usage.daily[today] || 0) + 1;
+  
+  context.sudo().query.ApiKey.updateOne({
+    where: { id: matchingApiKey.id },
+    data: {
+      lastUsedAt: new Date(),
+      usageCount: usage,
+    },
+  }).catch(console.error);
+  
+  // Return session with API key scopes
+  return { 
+    itemId: matchingApiKey.user.id, 
+    listKey: "User",
+    apiKeyScopes: matchingApiKey.scopes
+  };
+}
+```
+
+### Using API Keys
+
+Include the API key in the `Authorization` header:
+
+```bash
+curl -X POST https://api.openfront.com/graphql \
+  -H "Authorization: Bearer of_sk_test_51A2B3C4D5E6F7G8H9I0J" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "{ products { id title } }"}'
+```
+
+### IP Restrictions
+
+Restrict API keys to specific IP addresses for enhanced security:
+
+```graphql
+mutation UpdateApiKey {
+  updateApiKey(
+    where: { id: "..." }
+    data: {
+      restrictedToIPs: [
+        "192.168.1.100",  # Office IP
+        "203.0.113.42"    # Server IP
+      ]
+    }
+  ) {
+    id
+    restrictedToIPs
+  }
+}
+```
+
+<Tip>
+Use IP restrictions when API keys are used from known server locations. This prevents unauthorized use if a key is compromised.
+</Tip>
+
+### Usage Tracking
+
+Openfront automatically tracks API key usage:
+
+```json
+{
+  "total": 15847,
+  "daily": {
+    "2024-02-27": 523,
+    "2024-02-28": 891,
+    "2024-02-29": 412
+  }
+}
+```
+
+## Customer Token Authentication
+
+### Overview
+
+Customer tokens (`ctok_*`) are special authentication tokens for business account integrations, particularly for invoice management and order placement systems like Openship.
+
+### Token Format
+
+```
+ctok_[random_string]
+```
+
+Example: `ctok_a1b2c3d4e5f6g7h8i9j0`
+
+### Token Validation
+
+```typescript features/keystone/index.ts (lines 241-281)
+if (accessToken.startsWith('ctok_')) {
+  // Find user by customer token
+  const users = await context.sudo().query.User.findMany({
+    where: { customerToken: { equals: accessToken } },
+    take: 1,
+    query: `
+      id email name
+      accounts(
+        where: { 
+          status: { equals: "active" }, 
+          accountType: { equals: "business" } 
+        }
+      ) {
+        id status availableCredit
+      }
+    `
+  });
+  
+  const user = users[0];
+  if (!user) return; // Invalid token
+  
+  // Require active business account
+  const activeAccount = user.accounts?.[0];
+  if (!activeAccount) return;
+  
+  // Return session with customer token flag
+  return { 
+    itemId: user.id, 
+    listKey: "User",
+    customerToken: true,
+    activeAccountId: activeAccount.id
+  };
+}
+```
+
+### Use Cases
+
+<CardGroup cols={2}>
+  <Card title="Invoice Payments" icon="file-invoice-dollar">
+    Allow customers to pay invoices without full account login
+  </Card>
+  
+  <Card title="Order Integration" icon="truck">
+    Third-party systems (Openship) can place orders on behalf of customers
+  </Card>
+  
+  <Card title="Self-Service Portal" icon="browser">
+    Customers access their account via magic link
+  </Card>
+  
+  <Card title="Webhook Receivers" icon="webhook">
+    Receive order updates at customer-specified endpoints
+  </Card>
+</CardGroup>
+
+### Generating Customer Tokens
+
+```graphql
+mutation GenerateCustomerToken {
+  generateCustomerToken(
+    userId: "user_123"
+  ) {
+    token
+    user {
+      id
+      email
+      customerToken
+    }
+  }
+}
+```
+
+## Role-Based Access Control (RBAC)
+
+### Permission Model
+
+Openfront uses a comprehensive role-based permission system with 30+ granular permissions:
+
+```typescript
+Role {
+  // Dashboard access
+  canAccessDashboard: boolean
+  
+  // Product permissions
+  canReadProducts: boolean
+  canManageProducts: boolean
+  
+  // Order permissions
+  canReadOrders: boolean
+  canManageOrders: boolean
+  
+  // Customer permissions
+  canReadUsers: boolean
+  canManageUsers: boolean
+  
+  // Fulfillment permissions
+  canReadFulfillments: boolean
+  canManageFulfillments: boolean
+  
+  // ... and 20+ more permissions
+}
+```
+
+### Permission Checks
+
+Permissions are enforced at multiple levels:
+
+**1. Model-Level Access Control**
+
+```typescript features/keystone/models/Product.ts
+export const Product = list({
+  access: {
+    operation: {
+      query: () => true, // Public can query
+      create: permissions.canManageProducts,
+      update: permissions.canManageProducts,
+      delete: permissions.canManageProducts,
+    },
+    filter: {
+      query: ({ session }) => {
+        // Only show published products to non-admins
+        if (!permissions.canManageProducts({ session })) {
+          return { status: { equals: "published" } };
+        }
+        return true; // Admins see all
+      },
+    },
+  },
+  // ... fields
+});
+```
+
+**2. Field-Level Access Control**
+
+```typescript
+price: float({
+  access: {
+    read: () => true,
+    create: permissions.canManageProducts,
+    update: permissions.canManageProducts,
+  },
+})
+```
+
+**3. Custom Mutation Guards**
+
+```typescript
+addToCart: graphql.field({
+  resolve: async (source, args, context) => {
+    // Check if user is authenticated
+    if (!context.session?.itemId) {
+      throw new Error('Must be signed in');
+    }
+    
+    // Check specific permission
+    if (!permissions.canManageOrders({ session: context.session })) {
+      throw new Error('Insufficient permissions');
+    }
+    
+    // Execute mutation
+  },
+})
+```
+
+### Permission Helper Functions
+
+```typescript features/keystone/access.ts
+export const permissions = {
+  canAccessDashboard: ({ session }) => {
+    return !!session?.data?.role?.canAccessDashboard;
+  },
+  
+  canManageProducts: ({ session }) => {
+    return !!session?.data?.role?.canManageProducts;
+  },
+  
+  canManageOrders: ({ session }) => {
+    return !!session?.data?.role?.canManageOrders;
+  },
+  
+  // ... more permission checks
+};
+
+// Filter rules for query restrictions
+export const rules = {
+  canManageUsers: ({ session }) => {
+    if (!session) return false;
+    
+    // Admins can manage all users
+    if (permissions.canManageUsers({ session })) {
+      return true;
+    }
+    
+    // Users can only manage themselves
+    return { id: { equals: session.itemId } };
+  },
+};
+```
+
+## Security Best Practices
+
+<AccordionGroup>
+  <Accordion title="Session Security">
+    - Use HTTPS in production (`secure: true` cookie flag)
+    - Set `httpOnly: true` to prevent XSS attacks
+    - Use `sameSite: "lax"` to prevent CSRF
+    - Rotate `SESSION_SECRET` periodically
+    - Set appropriate session expiration (360 days default)
+  </Accordion>
+  
+  <Accordion title="API Key Security">
+    - Store API keys in environment variables, never in code
+    - Use IP restrictions when possible
+    - Set expiration dates on API keys
+    - Regularly audit and rotate keys
+    - Use minimum required scopes (principle of least privilege)
+    - Monitor usage for anomalies
+  </Accordion>
+  
+  <Accordion title="OAuth Security">
+    - Validate `redirect_uri` against registered URIs
+    - Use `state` parameter to prevent CSRF
+    - Implement PKCE for public clients
+    - Short access token expiration (1 hour)
+    - Use refresh tokens for long-lived access
+    - Revoke tokens when app is deauthorized
+  </Accordion>
+  
+  <Accordion title="Password Security">
+    - Enforce minimum password length (10+ characters)
+    - Use bcrypt for password hashing (handled by Keystone)
+    - Implement rate limiting on login attempts
+    - Support password reset flow
+    - Reject common passwords
+  </Accordion>
+</AccordionGroup>
+
+## Testing Authentication
+
+### Testing with cURL
+
+**Session Auth (Cookie)**
+```bash
+# Login and save cookie
+curl -c cookies.txt -X POST https://api.openfront.com/graphql \
+  -H "Content-Type: application/json" \
+  -d '{"query": "mutation { authenticateUserWithPassword(email: \"user@example.com\", password: \"password123\") { sessionToken } }" }'
+
+# Use cookie for subsequent requests
+curl -b cookies.txt -X POST https://api.openfront.com/graphql \
+  -H "Content-Type: application/json" \
+  -d '{"query": "{ authenticatedItem { ... on User { id name } } }"}'
+```
+
+**API Key Auth**
+```bash
+curl -X POST https://api.openfront.com/graphql \
+  -H "Authorization: Bearer of_sk_test_51A2B3C4D5E6F7G8H9I0J" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "{ products { id title } }"}'
+```
+
+**OAuth Token Auth**
+```bash
+curl -X POST https://api.openfront.com/graphql \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
+  -H "Content-Type: application/json" \
+  -d '{"query": "{ orders { id displayId } }"}'
+```
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="401 Unauthorized Errors">
+    **Possible causes:**
+    - Expired session/token
+    - Invalid credentials
+    - Revoked API key
+    - IP address not whitelisted
+    - OAuth app suspended
+    
+    **Solutions:**
+    - Check token expiration
+    - Verify API key status
+    - Confirm IP restrictions
+    - Re-authenticate and get new token
+  </Accordion>
+  
+  <Accordion title="403 Forbidden Errors">
+    **Possible causes:**
+    - Insufficient permissions/scopes
+    - User role doesn't have required permission
+    - Attempting to access another user's data
+    
+    **Solutions:**
+    - Check user role permissions
+    - Verify OAuth/API key scopes
+    - Use admin account for testing
+    - Review access control rules in model definition
+  </Accordion>
+  
+  <Accordion title="Session Not Persisting">
+    **Possible causes:**
+    - Cookie not being set (check HTTPS/secure flag)
+    - Cookie being blocked by browser
+    - Domain mismatch
+    - CORS issues
+    
+    **Solutions:**
+    - Check cookie settings in DevTools
+    - Verify `sameSite` attribute
+    - Ensure frontend and backend domains match
+    - Configure CORS properly
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="User Management" icon="users" href="/admin/customers">
+    Manage users and roles in the dashboard
+  </Card>
+  
+  <Card title="API Keys Guide" icon="key" href="/admin/api-keys">
+    Create and manage API keys
+  </Card>
+  
+  <Card title="OAuth Apps" icon="puzzle-piece" href="/api/authentication">
+    Register and configure OAuth applications
+  </Card>
+  
+  <Card title="GraphQL API" icon="code" href="/api/overview">
+    Explore authenticated API endpoints
+  </Card>
+</CardGroup>

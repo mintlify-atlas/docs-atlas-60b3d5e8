@@ -1,122 +1,152 @@
 {
   "$schema": "https://mintlify.com/docs.json",
+  "name": "Openfront",
   "theme": "mint",
-  "name": "Mint Starter Kit",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#0EA5E9",
+    "light": "#38BDF8",
+    "dark": "#0284C7"
   },
-  "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/openshiporg/openfront"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/openshiporg/openfront"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Getting Started",
             "pages": [
-              "index",
+              "introduction",
               "quickstart",
-              "development"
+              "installation",
+              "environment-variables"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Core Concepts",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "core-concepts/architecture",
+              "core-concepts/data-models",
+              "core-concepts/authentication"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Admin Dashboard",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "admin/overview",
+              "admin/products",
+              "admin/orders",
+              "admin/customers",
+              "admin/analytics",
+              "admin/gift-cards",
+              "admin/discounts"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Storefront",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "storefront/overview",
+              "storefront/product-catalog",
+              "storefront/shopping-cart",
+              "storefront/checkout",
+              "storefront/customer-accounts"
+            ]
+          },
+          {
+            "group": "Features",
+            "pages": [
+              "features/payments",
+              "features/shipping",
+              "features/multi-regional",
+              "features/inventory-management",
+              "features/claims-returns",
+              "features/ai-assistant"
+            ]
+          },
+          {
+            "group": "Integrations",
+            "pages": [
+              "integrations/payment-providers",
+              "integrations/shipping-providers",
+              "integrations/webhooks"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/overview",
+              "deployment/vercel",
+              "deployment/railway",
+              "deployment/self-hosted"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "API Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "GraphQL API",
             "pages": [
-              "api-reference/introduction"
+              "api/overview",
+              "api/authentication",
+              "api/rate-limiting"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Products",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "api/products/queries",
+              "api/products/mutations"
+            ]
+          },
+          {
+            "group": "Orders",
+            "pages": [
+              "api/orders/queries",
+              "api/orders/mutations"
+            ]
+          },
+          {
+            "group": "Cart & Checkout",
+            "pages": [
+              "api/cart/create-cart",
+              "api/cart/add-to-cart",
+              "api/cart/complete-cart"
+            ]
+          },
+          {
+            "group": "Customers",
+            "pages": [
+              "api/customers/queries",
+              "api/customers/mutations"
+            ]
+          },
+          {
+            "group": "Payments",
+            "pages": [
+              "api/payments/create-payment",
+              "api/payments/capture-payment"
+            ]
+          },
+          {
+            "group": "Analytics",
+            "pages": [
+              "api/analytics/get-analytics"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

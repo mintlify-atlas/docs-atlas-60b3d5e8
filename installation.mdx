@@ -1,0 +1,584 @@
+---
+title: Installation Guide
+description: Complete setup guide for all Openfront deployment options including local development, Vercel, Railway, and Docker
+---
+
+# Installation Guide
+
+This comprehensive guide covers all the ways you can install and deploy Openfront, from local development to production environments.
+
+## System Requirements
+
+Before you begin, ensure your system meets these requirements:
+
+- **Node.js**: Version 20.0.0 or higher
+- **PostgreSQL**: Version 12 or higher
+- **npm/yarn/pnpm/bun**: Latest version of your preferred package manager
+- **Storage**: At least 1GB free disk space
+- **Memory**: Minimum 2GB RAM (4GB recommended)
+
+<Note>
+Openfront uses Next.js 16 with the App Router and requires Node.js 20+. Make sure to update your Node.js installation if you're using an older version.
+</Note>
+
+## Local Development Setup
+
+This is the recommended setup for development and testing.
+
+<Steps>
+
+### Install Prerequisites
+
+First, install PostgreSQL on your system:
+
+<Tabs>
+  <Tab title="macOS">
+    Using Homebrew:
+    ```bash
+    brew install postgresql@15
+    brew services start postgresql@15
+    ```
+    
+    Or download [Postgres.app](https://postgresapp.com/) for a GUI application.
+  </Tab>
+  
+  <Tab title="Ubuntu/Debian">
+    ```bash
+    sudo apt update
+    sudo apt install postgresql postgresql-contrib
+    sudo systemctl start postgresql
+    ```
+  </Tab>
+  
+  <Tab title="Windows">
+    Download and install from [postgresql.org](https://www.postgresql.org/download/windows/)
+    
+    Or use WSL2 with the Ubuntu instructions.
+  </Tab>
+  
+  <Tab title="Docker">
+    Run PostgreSQL in a container:
+    ```bash
+    docker run --name openfront-db \
+      -e POSTGRES_PASSWORD=postgres \
+      -e POSTGRES_DB=openfront \
+      -p 5432:5432 \
+      -d postgres:15
+    ```
+  </Tab>
+</Tabs>
+
+### Create Database
+
+Create a new database for Openfront:
+
+```bash
+# Connect to PostgreSQL
+psql -U postgres
+
+# Create database
+CREATE DATABASE openfront;
+
+# Create user (optional)
+CREATE USER openfront_user WITH PASSWORD 'your_password';
+GRANT ALL PRIVILEGES ON DATABASE openfront TO openfront_user;
+
+# Exit psql
+\q
+```
+
+### Clone Repository
+
+Clone the Openfront repository:
+
+```bash
+git clone https://github.com/openshiporg/openfront.git
+cd openfront
+```
+
+### Install Dependencies
+
+Install all project dependencies:
+
+<CodeGroup>
+
+```bash npm
+npm install
+```
+
+```bash yarn
+yarn install
+```
+
+```bash pnpm
+pnpm install
+```
+
+```bash bun
+bun install
+```
+
+</CodeGroup>
+
+### Configure Environment
+
+Create your environment configuration file:
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` and set the required variables:
+
+```env
+# Database Connection
+DATABASE_URL="postgresql://openfront_user:your_password@localhost:5432/openfront"
+
+# Session Secret (generate with: openssl rand -base64 32)
+SESSION_SECRET="your-secure-random-string-at-least-32-characters-long"
+
+# Optional: Shadow database for migrations
+SHADOW_DATABASE_URL="postgresql://openfront_user:your_password@localhost:5432/openfront_shadow"
+```
+
+<Warning>
+**Security**: Never commit your `.env` file to version control. Always use strong, randomly generated values for `SESSION_SECRET`.
+</Warning>
+
+### Run Migrations
+
+Set up the database schema:
+
+```bash
+npm run migrate
+```
+
+This runs all Prisma migrations to create the database schema with 78+ data models.
+
+### Start Development Server
+
+Launch the development server:
+
+```bash
+npm run dev
+```
+
+The application will be available at:
+- **Storefront**: http://localhost:3000
+- **Admin Dashboard**: http://localhost:3000/dashboard
+- **GraphQL API**: http://localhost:3000/api/graphql
+
+### Initialize Admin User
+
+Navigate to http://localhost:3000/dashboard/init to create your first admin user.
+
+</Steps>
+
+## Deploy to Vercel
+
+Vercel provides the easiest path to production deployment with automatic PostgreSQL setup.
+
+<Steps>
+
+### One-Click Deploy
+
+Click the deploy button to start:
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fopenshiporg%2Fopenfront&env=SESSION_SECRET)
+
+### Configure Environment
+
+During deployment, you'll be prompted to set:
+
+- **SESSION_SECRET**: A secure random string (32+ characters)
+- **Database**: Vercel will offer to create a PostgreSQL database
+
+<Note>
+Vercel automatically sets `DATABASE_URL` when you add their PostgreSQL integration.
+</Note>
+
+### Deploy
+
+Vercel will:
+1. Clone your repository
+2. Install dependencies
+3. Run the build process
+4. Deploy to production
+5. Run database migrations
+
+Your store will be live in minutes!
+
+### Post-Deployment
+
+After deployment:
+
+1. Visit your deployed URL
+2. Navigate to `/dashboard/init`
+3. Create your admin user
+4. Complete onboarding
+
+</Steps>
+
+## Deploy to Railway
+
+Railway provides a complete deployment platform with managed PostgreSQL included.
+
+<Steps>
+
+### One-Click Deploy
+
+Click the Railway button:
+
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/template/openfront)
+
+### Configure Services
+
+Railway will automatically:
+- Create a PostgreSQL database service
+- Create an application service
+- Link the database to your app
+- Set `DATABASE_URL` environment variable
+
+### Set Environment Variables
+
+In the Railway dashboard, add:
+
+```env
+SESSION_SECRET=your-secure-random-string-at-least-32-characters
+```
+
+### Deploy
+
+Railway will build and deploy your application automatically.
+
+### Access Your Store
+
+Railway provides a public URL. Visit it and initialize your admin user.
+
+</Steps>
+
+## Docker Deployment
+
+Deploy Openfront using Docker and Docker Compose.
+
+<Steps>
+
+### Create Docker Compose File
+
+Create `docker-compose.yml`:
+
+```yaml docker-compose.yml
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: openfront
+      POSTGRES_USER: openfront
+      POSTGRES_PASSWORD: your_secure_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openfront"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  openfront:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://openfront:your_secure_password@postgres:5432/openfront
+      SESSION_SECRET: your-secure-random-string-at-least-32-characters
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: sh -c "npm run migrate && npm start"
+
+volumes:
+  postgres_data:
+```
+
+### Create Dockerfile
+
+If not present, create `Dockerfile`:
+
+```dockerfile Dockerfile
+FROM node:20-alpine AS base
+
+# Install dependencies only when needed
+FROM base AS deps
+RUN apk add --no-cache libc6-compat
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm ci
+
+# Rebuild the source code only when needed
+FROM base AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+
+RUN npm run build
+
+# Production image
+FROM base AS runner
+WORKDIR /app
+
+ENV NODE_ENV production
+
+RUN addgroup --system --gid 1001 nodejs
+RUN adduser --system --uid 1001 nextjs
+
+COPY --from=builder /app/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+USER nextjs
+
+EXPOSE 3000
+
+ENV PORT 3000
+
+CMD ["node", "server.js"]
+```
+
+### Deploy
+
+Start the services:
+
+```bash
+docker-compose up -d
+```
+
+Access your store at http://localhost:3000
+
+</Steps>
+
+## Self-Hosted Production
+
+Deploy to your own server or VPS.
+
+<Steps>
+
+### Prepare Server
+
+SSH into your server and install requirements:
+
+```bash
+# Update system
+sudo apt update && sudo apt upgrade -y
+
+# Install Node.js 20
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install -y nodejs
+
+# Install PostgreSQL
+sudo apt install -y postgresql postgresql-contrib
+
+# Install PM2 for process management
+sudo npm install -g pm2
+```
+
+### Clone and Build
+
+Clone the repository and build:
+
+```bash
+git clone https://github.com/openshiporg/openfront.git
+cd openfront
+npm install
+```
+
+### Configure Environment
+
+Create `.env` file with production values:
+
+```env
+DATABASE_URL="postgresql://openfront:password@localhost:5432/openfront"
+SESSION_SECRET="your-production-secret-at-least-32-characters"
+NODE_ENV="production"
+```
+
+### Build Application
+
+```bash
+npm run build
+```
+
+### Start with PM2
+
+Start the application using PM2:
+
+```bash
+pm2 start npm --name "openfront" -- start
+pm2 save
+pm2 startup
+```
+
+### Configure Nginx
+
+Set up Nginx as a reverse proxy:
+
+```nginx /etc/nginx/sites-available/openfront
+server {
+    listen 80;
+    server_name yourdomain.com;
+
+    location / {
+        proxy_pass http://localhost:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_cache_bypass $http_upgrade;
+    }
+}
+```
+
+Enable and restart Nginx:
+
+```bash
+sudo ln -s /etc/nginx/sites-available/openfront /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl restart nginx
+```
+
+### SSL Certificate
+
+Install SSL with Let's Encrypt:
+
+```bash
+sudo apt install certbot python3-certbot-nginx
+sudo certbot --nginx -d yourdomain.com
+```
+
+</Steps>
+
+## Environment Configuration
+
+After installation, configure your environment variables. See the [Environment Variables](/environment-variables) guide for a complete reference.
+
+### Required Variables
+
+```env
+DATABASE_URL="postgresql://user:pass@host:5432/db"
+SESSION_SECRET="min-32-character-random-string"
+```
+
+### Optional Integrations
+
+<CardGroup cols={2}>
+  <Card title="Payment Providers" icon="credit-card">
+    Configure Stripe or PayPal for payment processing
+  </Card>
+  <Card title="Shipping Providers" icon="truck">
+    Set up Shippo or ShipEngine for shipping
+  </Card>
+  <Card title="File Storage" icon="database">
+    Configure S3-compatible storage
+  </Card>
+  <Card title="Email Service" icon="envelope">
+    Set up SMTP for transactional emails
+  </Card>
+</CardGroup>
+
+## Post-Installation
+
+After installation, complete these steps:
+
+<Steps>
+
+### Create Admin User
+
+Visit `/dashboard/init` and create your first admin user.
+
+### Run Onboarding
+
+Complete the onboarding wizard to set up:
+- Store details and branding
+- Default region and currency
+- Payment providers
+- Sample data (optional)
+
+### Configure Integrations
+
+Go to **Settings** in the dashboard to configure:
+- Payment providers (Stripe, PayPal)
+- Shipping providers (Shippo, manual)
+- Email templates
+- Tax rates
+
+### Test Your Store
+
+Create a test product and place a test order to verify everything works.
+
+</Steps>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Build fails with migration errors">
+    If you encounter migration errors during build:
+    
+    ```bash
+    # Reset database (WARNING: deletes all data)
+    npx prisma migrate reset
+    
+    # Or manually run migrations
+    npm run migrate
+    ```
+  </Accordion>
+  
+  <Accordion title="Port already in use">
+    Change the port in your environment:
+    
+    ```bash
+    PORT=3001 npm run dev
+    ```
+  </Accordion>
+  
+  <Accordion title="Database connection timeout">
+    Check your database is running and connection string is correct:
+    
+    ```bash
+    # Test connection
+    psql "$DATABASE_URL"
+    ```
+  </Accordion>
+  
+  <Accordion title="Build runs out of memory">
+    Increase Node.js memory limit:
+    
+    ```bash
+    NODE_OPTIONS="--max-old-space-size=4096" npm run build
+    ```
+  </Accordion>
+  
+  <Accordion title="Image uploads not working">
+    Configure S3-compatible storage in your environment variables. See [Environment Variables](/environment-variables) for S3 configuration.
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Configure Environment" icon="gear" href="/environment-variables">
+    Set up payment providers, shipping, and integrations
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Explore the GraphQL API
+  </Card>
+  <Card title="Customize Storefront" icon="paintbrush" href="/storefront/overview">
+    Tailor the look and feel of your store
+  </Card>
+  <Card title="Platform Docs" icon="book" href="https://docs.openship.org/docs/openfront/ecommerce/">
+    Deep dive into Openfront's architecture
+  </Card>
+</CardGroup>

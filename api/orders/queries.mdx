@@ -1,0 +1,573 @@
+---
+title: 'Order Queries'
+description: 'Query orders with filtering, pagination, and detailed order information'
+---
+
+## Overview
+
+The Orders API provides powerful GraphQL queries to retrieve order data with extensive filtering, sorting, and relationship expansion capabilities.
+
+## Get Multiple Orders
+
+Query a list of orders with optional filtering and pagination.
+
+```graphql
+query GetOrders(
+  $where: OrderWhereInput
+  $take: Int
+  $skip: Int
+  $orderBy: [OrderOrderByInput!]
+) {
+  orders(where: $where, take: $take, skip: $skip, orderBy: $orderBy) {
+    id
+    displayId
+    status
+    email
+    total
+    subtotal
+    createdAt
+    user {
+      id
+      name
+      email
+    }
+    lineItems {
+      id
+      title
+      quantity
+      sku
+      thumbnail
+      formattedUnitPrice
+      formattedTotal
+    }
+  }
+  ordersCount(where: $where)
+}
+```
+
+### Variables
+
+```json
+{
+  "where": {
+    "status": { "equals": "pending" }
+  },
+  "take": 10,
+  "skip": 0,
+  "orderBy": [{ "createdAt": "desc" }]
+}
+```
+
+### Response Fields
+
+<ResponseField name="orders" type="Order[]">
+  Array of order objects matching the query criteria
+  
+  <Expandable title="Order Object">
+    <ResponseField name="id" type="string" required>
+      Unique order identifier (UUID)
+    </ResponseField>
+    
+    <ResponseField name="displayId" type="integer" required>
+      Human-readable order number displayed to customers
+    </ResponseField>
+    
+    <ResponseField name="status" type="enum" required>
+      Current order status: `pending`, `completed`, `archived`, `canceled`, or `requires_action`
+    </ResponseField>
+    
+    <ResponseField name="email" type="string" required>
+      Customer email address
+    </ResponseField>
+    
+    <ResponseField name="total" type="string">
+      Formatted total amount (e.g., "$123.45")
+    </ResponseField>
+    
+    <ResponseField name="subtotal" type="string">
+      Formatted subtotal before tax and shipping
+    </ResponseField>
+    
+    <ResponseField name="shipping" type="string">
+      Formatted shipping cost
+    </ResponseField>
+    
+    <ResponseField name="tax" type="string">
+      Formatted tax amount
+    </ResponseField>
+    
+    <ResponseField name="discount" type="string">
+      Formatted discount amount (if applicable)
+    </ResponseField>
+    
+    <ResponseField name="rawTotal" type="integer">
+      Raw total in smallest currency unit (cents)
+    </ResponseField>
+    
+    <ResponseField name="createdAt" type="datetime" required>
+      Order creation timestamp
+    </ResponseField>
+    
+    <ResponseField name="canceledAt" type="datetime">
+      Cancellation timestamp (if canceled)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="ordersCount" type="integer">
+  Total count of orders matching the query (for pagination)
+</ResponseField>
+
+## Get Single Order
+
+Retrieve detailed information for a specific order.
+
+```graphql
+query GetOrder($id: ID!) {
+  order(where: { id: $id }) {
+    id
+    displayId
+    status
+    email
+    total
+    subtotal
+    shipping
+    tax
+    discount
+    createdAt
+    updatedAt
+    canceledAt
+    fulfillmentStatus
+    paymentDetails
+    totalPaid
+    formattedTotalPaid
+    
+    user {
+      id
+      name
+      email
+      phone
+    }
+    
+    shippingAddress {
+      firstName
+      lastName
+      company
+      address1
+      address2
+      city
+      province
+      postalCode
+      phone
+      country {
+        name
+        iso2
+      }
+    }
+    
+    billingAddress {
+      firstName
+      lastName
+      company
+      address1
+      address2
+      city
+      province
+      postalCode
+      phone
+      country {
+        name
+        iso2
+      }
+    }
+    
+    lineItems {
+      id
+      title
+      quantity
+      sku
+      thumbnail
+      variantTitle
+      formattedUnitPrice
+      formattedTotal
+      productData
+      variantData
+    }
+    
+    fulfillments {
+      id
+      createdAt
+      canceledAt
+      fulfillmentItems {
+        id
+        quantity
+        lineItem {
+          id
+          title
+          sku
+        }
+      }
+      shippingLabels {
+        id
+        trackingNumber
+        trackingUrl
+        carrier
+        labelUrl
+      }
+    }
+    
+    unfulfilled
+    fulfillmentDetails
+    
+    payments {
+      id
+      amount
+      status
+      createdAt
+      capturedAt
+    }
+    
+    events {
+      id
+      type
+      data
+      time
+      user {
+        name
+        email
+      }
+    }
+  }
+}
+```
+
+### Variables
+
+```json
+{
+  "id": "cl9x8z7y3000009l4h5z6b1c2"
+}
+```
+
+## Filter by Status
+
+Retrieve orders with a specific status.
+
+```graphql
+query GetPendingOrders {
+  orders(
+    where: { status: { equals: "pending" } }
+    orderBy: [{ createdAt: "desc" }]
+  ) {
+    id
+    displayId
+    email
+    total
+    createdAt
+  }
+}
+```
+
+## Filter by Customer
+
+Get all orders for a specific customer.
+
+```graphql
+query GetCustomerOrders($customerId: ID!) {
+  orders(
+    where: { 
+      user: { id: { equals: $customerId } }
+    }
+    orderBy: [{ createdAt: "desc" }]
+  ) {
+    id
+    displayId
+    status
+    total
+    createdAt
+    lineItems {
+      title
+      quantity
+      thumbnail
+    }
+  }
+}
+```
+
+### Variables
+
+```json
+{
+  "customerId": "cl9x8z7y3000009l4h5z6b1c2"
+}
+```
+
+## Search Orders
+
+Search orders by display ID, email, or customer name.
+
+```graphql
+query SearchOrders($search: String!) {
+  orders(
+    where: {
+      OR: [
+        { displayId: { contains: $search } }
+        { email: { contains: $search, mode: insensitive } }
+        { user: { name: { contains: $search, mode: insensitive } } }
+      ]
+    }
+  ) {
+    id
+    displayId
+    email
+    status
+    total
+    user {
+      name
+    }
+  }
+}
+```
+
+### Variables
+
+```json
+{
+  "search": "john@example.com"
+}
+```
+
+## Get Order Counts by Status
+
+Retrieve count of orders grouped by status.
+
+```graphql
+query GetOrderStatusCounts {
+  pending: ordersCount(where: { status: { equals: "pending" } })
+  completed: ordersCount(where: { status: { equals: "completed" } })
+  canceled: ordersCount(where: { status: { equals: "canceled" } })
+  requires_action: ordersCount(where: { status: { equals: "requires_action" } })
+  archived: ordersCount(where: { status: { equals: "archived" } })
+  all: ordersCount
+}
+```
+
+## Customer Order Lookup
+
+Special query for customers to access their orders using a secret key (for guest orders).
+
+```graphql
+query GetCustomerOrder($orderId: ID!, $secretKey: String) {
+  getCustomerOrder(orderId: $orderId, secretKey: $secretKey) {
+    id
+    displayId
+    status
+    total
+    subtotal
+    shipping
+    tax
+    createdAt
+    email
+    
+    lineItems {
+      id
+      title
+      quantity
+      thumbnail
+      variantTitle
+      formattedUnitPrice
+      formattedTotal
+    }
+    
+    shippingAddress {
+      firstName
+      lastName
+      address1
+      city
+      province
+      postalCode
+      country { name }
+    }
+    
+    fulfillments {
+      id
+      createdAt
+      shippingLabels {
+        trackingNumber
+        trackingUrl
+        carrier
+      }
+    }
+    
+    fulfillmentStatus
+  }
+}
+```
+
+<Info>
+  The `getCustomerOrder` query allows authenticated users to access their orders, or guest users to access orders using the secret key provided at checkout.
+</Info>
+
+## Virtual Fields
+
+Orders include several computed virtual fields that provide calculated values:
+
+<ResponseField name="Virtual Fields">
+  <Expandable title="Calculated Fields">
+    <ResponseField name="total" type="string">
+      Formatted total: subtotal - discount + shipping + tax
+    </ResponseField>
+    
+    <ResponseField name="subtotal" type="string">
+      Sum of all line item totals (quantity × unit price)
+    </ResponseField>
+    
+    <ResponseField name="shipping" type="string">
+      Total shipping cost from shipping methods
+    </ResponseField>
+    
+    <ResponseField name="tax" type="string">
+      Tax calculated on taxable amount (subtotal - discount) × region tax rate
+    </ResponseField>
+    
+    <ResponseField name="discount" type="string">
+      Total discount from applied discount codes
+    </ResponseField>
+    
+    <ResponseField name="fulfillmentStatus" type="object">
+      Fulfillment status summary including:
+      - `totalQuantity`: Total items in order
+      - `fulfilledQuantity`: Items that have been fulfilled
+      - `shippedQuantity`: Items that have shipping labels
+      - `remainingQuantity`: Items not yet fulfilled
+      - `status`: `not_fulfilled`, `partially_fulfilled`, or `fulfilled`
+      - `shippingStatus`: `not_shipped`, `partially_shipped`, or `shipped`
+    </ResponseField>
+    
+    <ResponseField name="unfulfilled" type="array">
+      List of line items with remaining quantities to fulfill
+    </ResponseField>
+    
+    <ResponseField name="fulfillmentDetails" type="array">
+      Detailed fulfillment information including items and shipping labels
+    </ResponseField>
+    
+    <ResponseField name="paymentDetails" type="array">
+      Payment information including amounts, status, and provider details
+    </ResponseField>
+    
+    <ResponseField name="totalPaid" type="integer">
+      Raw amount paid in smallest currency unit
+    </ResponseField>
+    
+    <ResponseField name="formattedTotalPaid" type="string">
+      Formatted amount paid (e.g., "$99.99")
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Order Line Items
+
+<ResponseField name="Line Item Fields">
+  <Expandable title="OrderLineItem Schema">
+    <ResponseField name="id" type="string" required>
+      Unique line item identifier
+    </ResponseField>
+    
+    <ResponseField name="title" type="string" required>
+      Product title
+    </ResponseField>
+    
+    <ResponseField name="quantity" type="integer" required>
+      Quantity ordered
+    </ResponseField>
+    
+    <ResponseField name="sku" type="string">
+      Product variant SKU
+    </ResponseField>
+    
+    <ResponseField name="thumbnail" type="string">
+      Product image URL (refreshed if S3 URL expired)
+    </ResponseField>
+    
+    <ResponseField name="variantTitle" type="string">
+      Variant option title (e.g., "Large / Blue")
+    </ResponseField>
+    
+    <ResponseField name="formattedUnitPrice" type="string">
+      Formatted price per unit
+    </ResponseField>
+    
+    <ResponseField name="formattedTotal" type="string">
+      Formatted line item total (quantity × unit price)
+    </ResponseField>
+    
+    <ResponseField name="productData" type="json">
+      Snapshot of product data at time of order (title, description, metadata)
+    </ResponseField>
+    
+    <ResponseField name="variantData" type="json">
+      Snapshot of variant data at time of order (SKU, measurements, options)
+    </ResponseField>
+    
+    <ResponseField name="moneyAmount" type="object">
+      Price details:
+      - `amount`: Current price in smallest unit
+      - `originalAmount`: Original price before discounts
+      - `priceData`: Complete pricing snapshot including rules
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Order Events
+
+Orders maintain a complete audit trail of all actions and status changes.
+
+<ResponseField name="Event Types">
+  - `ORDER_PLACED`: Order created from cart
+  - `STATUS_CHANGE`: Order status updated
+  - `PAYMENT_CAPTURED`: Payment successfully captured
+  - `PAYMENT_STATUS_CHANGE`: Payment status updated
+  - `FULFILLMENT_STATUS_CHANGE`: Fulfillment status changed
+  - `TRACKING_NUMBER_ADDED`: Shipping label created
+  - `RETURN_REQUESTED`: Customer initiated return
+  - `REFUND_PROCESSED`: Refund issued
+  - `NOTE_ADDED`: Admin added note
+  - `EMAIL_SENT`: Email notification sent
+</ResponseField>
+
+## Filtering Options
+
+The `OrderWhereInput` supports extensive filtering:
+
+```typescript
+{
+  status?: { equals?: string, in?: string[] }
+  email?: { contains?: string, mode?: "insensitive" }
+  displayId?: { equals?: number, gte?: number, lte?: number }
+  user?: { id?: { equals?: string } }
+  region?: { id?: { equals?: string } }
+  createdAt?: { gte?: string, lte?: string }
+  canceledAt?: { not?: null, equals?: null }
+  OR?: OrderWhereInput[]
+  AND?: OrderWhereInput[]
+}
+```
+
+## Sorting Options
+
+Orders can be sorted by:
+- `createdAt` - Order creation date
+- `updatedAt` - Last modification date
+- `displayId` - Order number
+- `status` - Order status
+- `canceledAt` - Cancellation date
+
+```json
+{
+  "orderBy": [
+    { "createdAt": "desc" },
+    { "displayId": "desc" }
+  ]
+}
+```

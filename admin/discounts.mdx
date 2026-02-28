@@ -1,0 +1,566 @@
+---
+title: Discounts & Promotions
+description: Create discount codes, promotional campaigns, and sophisticated pricing rules
+---
+
+The Discount system provides powerful tools for creating promotional campaigns, discount codes, and complex pricing rules to drive sales and reward customers.
+
+## Discount Overview
+
+Discounts in Openfront support sophisticated promotional strategies:
+
+- **Discount Codes**: Unique codes customers enter at checkout
+- **Automatic Discounts**: Applied automatically when conditions are met
+- **Discount Rules**: Flexible rules defining discount behavior
+- **Conditions**: Control when and how discounts apply
+- **Stacking**: Allow or prevent combining with other discounts
+- **Usage Limits**: Control total and per-customer redemptions
+- **Time Restrictions**: Set start and end dates
+
+## Discount List
+
+The discount list displays all promotional campaigns:
+
+- **Code**: Discount code customers use
+- **Type**: Fixed amount, percentage, or free shipping
+- **Value**: Discount amount or percentage
+- **Status**: Active, scheduled, expired, or disabled
+- **Usage**: Times used vs. usage limit
+- **Dates**: Start and end dates
+- **Regions**: Where discount is valid
+
+### Status Filtering
+
+<CardGroup cols={2}>
+  <Card title="Active" icon="check-circle" color="#10b981">
+    Currently valid discounts available for use
+  </Card>
+  <Card title="Inactive" icon="ban" color="#6b7280">
+    Disabled, expired, or not yet started discounts
+  </Card>
+  <Card title="All" icon="list">
+    Complete list of all discounts regardless of status
+  </Card>
+</CardGroup>
+
+## Creating Discounts
+
+<Steps>
+  <Step title="Click Create Discount">
+    Open the discount creation form.
+  </Step>
+  <Step title="Enter Discount Code">
+    Create a memorable, unique code (e.g., "SUMMER20", "WELCOME10").
+  </Step>
+  <Step title="Choose Discount Type">
+    Select fixed amount, percentage, or free shipping.
+  </Step>
+  <Step title="Set Discount Value">
+    Enter the discount amount or percentage.
+  </Step>
+  <Step title="Configure Allocation">
+    Choose whether discount applies to items or total order.
+  </Step>
+  <Step title="Add Conditions (Optional)">
+    Set requirements like minimum purchase amount.
+  </Step>
+  <Step title="Set Usage Limits">
+    Define maximum uses and per-customer limits.
+  </Step>
+  <Step title="Choose Regions">
+    Select which regions can use this discount.
+  </Step>
+  <Step title="Set Date Range">
+    Configure start and end dates for the promotion.
+  </Step>
+  <Step title="Create Discount">
+    Save and activate the discount.
+  </Step>
+</Steps>
+
+## Discount Types
+
+### Fixed Amount Discount
+
+Subtract a specific monetary amount:
+
+```typescript
+{
+  type: "fixed",
+  value: 1000,           // $10.00 off
+  allocation: "total",   // Applied to order total
+  code: "SAVE10"
+}
+```
+
+**Examples**:
+- "$5 off your order"
+- "$25 off orders over $100"
+- "$50 off first purchase"
+
+### Percentage Discount
+
+Reduce price by a percentage:
+
+```typescript
+{
+  type: "percentage",
+  value: 20,             // 20% off
+  allocation: "item",    // Applied to each eligible item
+  code: "SPRING20"
+}
+```
+
+**Examples**:
+- "20% off everything"
+- "15% off sale items"
+- "30% off your first order"
+
+### Free Shipping
+
+Waive shipping costs:
+
+```typescript
+{
+  type: "free_shipping",
+  code: "FREESHIP",
+  conditions: [
+    {
+      type: "minimum_amount",
+      value: 5000         // $50 minimum
+    }
+  ]
+}
+```
+
+**Examples**:
+- "Free shipping on orders over $50"
+- "Free 2-day shipping"
+- "Free shipping, no minimum"
+
+## Discount Allocation
+
+### Total Order Allocation
+
+Discount applied to entire order total:
+
+```typescript
+// Order total: $100
+// Discount: $10 fixed
+// Result: $90 total
+
+{
+  subtotal: 100.00,
+  discount: -10.00,
+  shipping: 5.00,
+  tax: 9.50,
+  total: 104.50
+}
+```
+
+### Item-Level Allocation
+
+Discount applied to each eligible item:
+
+```typescript
+// Item A: $50 (eligible)
+// Item B: $30 (eligible)
+// Item C: $20 (not eligible)
+// Discount: 20% off items
+
+{
+  itemA: 50.00 - 10.00 = 40.00,
+  itemB: 30.00 - 6.00 = 24.00,
+  itemC: 20.00,
+  subtotal: 84.00
+}
+```
+
+## Discount Conditions
+
+Control when discounts apply with sophisticated rules:
+
+### Product Conditions
+
+<CardGroup cols={2}>
+  <Card title="Specific Products" icon="box">
+    Apply to selected products only
+  </Card>
+  <Card title="Product Types" icon="tag">
+    Apply to specific product types
+  </Card>
+  <Card title="Collections" icon="layer-group">
+    Apply to product collections
+  </Card>
+  <Card title="Categories" icon="folder">
+    Apply to product categories
+  </Card>
+</CardGroup>
+
+**Example**:
+```typescript
+{
+  type: "products",
+  operator: "in",
+  products: [
+    "product-id-1",
+    "product-id-2"
+  ],
+  code: "NEWPRODUCTS20"
+}
+```
+
+### Cart Conditions
+
+**Minimum Amount**:
+```typescript
+{
+  type: "minimum_amount",
+  value: 5000,          // $50 minimum purchase
+  operator: "greater_than"
+}
+```
+
+**Minimum Quantity**:
+```typescript
+{
+  type: "minimum_quantity",
+  value: 3,             // At least 3 items
+  operator: "greater_than_or_equal"
+}
+```
+
+### Customer Conditions
+
+**Customer Groups**:
+```typescript
+{
+  type: "customer_groups",
+  operator: "in",
+  groups: [
+    "vip-customers",
+    "wholesale"
+  ]
+}
+```
+
+**First-Time Customers**:
+```typescript
+{
+  type: "customer_type",
+  value: "new",
+  code: "WELCOME15"
+}
+```
+
+**Returning Customers**:
+```typescript
+{
+  type: "customer_type",
+  value: "returning",
+  minimumOrders: 1
+}
+```
+
+## Usage Limits
+
+### Total Usage Limit
+
+Limit overall discount redemptions:
+
+```typescript
+{
+  usageLimit: 100,       // Can be used 100 times total
+  usageCount: 23,        // Used 23 times so far
+  remaining: 77          // 77 uses remaining
+}
+```
+
+### Per-Customer Limit
+
+Limit uses per individual customer:
+
+```typescript
+{
+  usageLimit: 1,         // Once per customer
+  perCustomerLimit: true
+}
+```
+
+**Use Cases**:
+- First-time customer offers (1 use per customer)
+- Referral rewards (1 use per referral)
+- Loyalty rewards (unlimited total, 1 per customer)
+- Flash sales (limited total uses)
+
+## Time-Based Discounts
+
+### Scheduled Discounts
+
+Set specific start and end times:
+
+```typescript
+{
+  code: "BLACKFRIDAY",
+  startsAt: "2024-11-29T00:00:00Z",
+  endsAt: "2024-12-01T23:59:59Z",
+  timezone: "America/New_York"
+}
+```
+
+### Valid Duration
+
+Discount valid for a period after first use:
+
+```typescript
+{
+  code: "TRIAL30",
+  validDuration: "P30D",  // Valid for 30 days
+  startsAt: null,         // Starts on first use
+  endsAt: null
+}
+```
+
+### Always Active
+
+No time restrictions:
+
+```typescript
+{
+  code: "ALWAYSAVE10",
+  startsAt: null,
+  endsAt: null,
+  validDuration: null
+}
+```
+
+## Stacking Discounts
+
+Control whether discounts can be combined:
+
+### Stackable Discounts
+
+Allow combining with other discounts:
+
+```typescript
+{
+  code: "EXTRA5",
+  stackable: true,        // Can combine with others
+  type: "percentage",
+  value: 5
+}
+```
+
+**Example Stacking**:
+```typescript
+// Product on sale: 20% off
+// Additional code: EXTRA5 (5% off)
+// Result: 25% total discount
+
+originalPrice: 100.00
+saleDiscount: -20.00    (20%)
+codeDiscount: -4.00     (5% of $80)
+finalPrice: 76.00
+```
+
+### Non-Stackable Discounts
+
+Only one discount applies:
+
+```typescript
+{
+  code: "BIGSALE50",
+  stackable: false,       // Cannot combine
+  type: "percentage",
+  value: 50
+}
+```
+
+<Note>
+When multiple non-stackable discounts are available, the system automatically applies the most beneficial one for the customer.
+</Note>
+
+## Dynamic Discounts
+
+Automatically apply without requiring a code:
+
+### Automatic Application
+
+```typescript
+{
+  isDynamic: true,        // Auto-applied
+  code: null,            // No code needed
+  type: "percentage",
+  value: 10,
+  conditions: [
+    {
+      type: "minimum_amount",
+      value: 10000       // Auto 10% off $100+ orders
+    }
+  ]
+}
+```
+
+**Use Cases**:
+- Volume discounts: "10% off orders over $100"
+- Category sales: "20% off all winter items"
+- Customer tier pricing: "VIP customers get 15% off"
+- Clearance items: "50% off final sale items"
+
+## Discount Analytics
+
+### Performance Metrics
+
+Track discount effectiveness:
+
+```typescript
+{
+  code: "SUMMER20",
+  timesUsed: 234,
+  revenue: 45680.00,
+  discountGiven: 11420.00,
+  averageOrderValue: 195.21,
+  conversionRate: 8.2,
+  roi: 4.0              // $4 revenue per $1 discount
+}
+```
+
+### Top Performing Discounts
+
+Identify most effective promotions:
+
+- Highest usage count
+- Most revenue generated
+- Best conversion rate
+- Highest average order value
+- Best return on investment
+
+## Discount Communication
+
+### Promotional Messaging
+
+Share discounts with customers:
+
+<Tabs>
+  <Tab title="Email Campaigns">
+    Send discount codes via email marketing
+  </Tab>
+  <Tab title="Social Media">
+    Share codes on Instagram, Facebook, Twitter
+  </Tab>
+  <Tab title="Website Banners">
+    Display active promotions on site
+  </Tab>
+  <Tab title="Pop-ups">
+    Show discount offers in exit intent modals
+  </Tab>
+  <Tab title="SMS">
+    Text exclusive codes to subscribers
+  </Tab>
+</Tabs>
+
+### Code Best Practices
+
+**Memorable Codes**:
+- SUMMER2024 (seasonal)
+- WELCOME10 (purpose-driven)
+- FREESHIP (benefit-focused)
+- VIP15 (audience-specific)
+
+**Avoid**:
+- Random strings: XK8PQN2M
+- Confusing characters: O0 or Il
+- Overly long codes
+- Offensive or inappropriate terms
+
+## Regional Discounts
+
+Create location-specific promotions:
+
+```typescript
+{
+  code: "EULAUNCH",
+  regions: [
+    "European Union",
+    "United Kingdom"
+  ],
+  type: "percentage",
+  value: 25,
+  startsAt: "2024-03-01T00:00:00Z"
+}
+```
+
+**Regional Strategies**:
+- Launch promotions for new markets
+- Holiday-specific discounts by region
+- Currency-specific fixed amounts
+- Shipping promotions by location
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Discount Strategy">
+    - Set clear business objectives for each discount
+    - Test different discount values and types
+    - Monitor impact on profit margins
+    - Use discounts to move specific inventory
+    - Create urgency with limited-time offers
+  </Accordion>
+  
+  <Accordion title="Code Management">
+    - Create intuitive, memorable codes
+    - Use consistent naming conventions
+    - Disable unused or expired codes
+    - Track performance of each code
+    - Avoid creating too many similar codes
+  </Accordion>
+  
+  <Accordion title="Customer Experience">
+    - Make discount application obvious
+    - Show savings clearly at checkout
+    - Provide helpful error messages
+    - Allow easy code removal
+    - Display terms and conditions
+  </Accordion>
+  
+  <Accordion title="Fraud Prevention">
+    - Limit usage per customer
+    - Monitor for abuse patterns
+    - Require account for high-value discounts
+    - Set reasonable maximum discount amounts
+    - Disable suspicious codes immediately
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+**Discount code not working**
+- Verify code is active and not expired
+- Check start date hasn't passed
+- Ensure usage limit not reached
+- Confirm region matches customer location
+- Verify conditions are met
+- Check for correct code spelling
+
+**Wrong discount amount applied**
+- Review discount type and value
+- Check allocation method
+- Verify condition calculations
+- Review stacking rules
+- Ensure currency is correct
+- Check for conflicting discounts
+
+**Discount not showing in checkout**
+- Confirm code is entered correctly
+- Check discount status is active
+- Verify customer meets conditions
+- Review product eligibility
+- Ensure cart meets minimum requirements
+- Clear browser cache and retry
+
+**Multiple discounts applying incorrectly**
+- Review stacking settings
+- Check priority/precedence rules
+- Verify each discount's conditions
+- Test discount combinations
+- Review allocation methods

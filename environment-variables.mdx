@@ -1,0 +1,656 @@
+---
+title: Environment Variables
+description: Complete reference of all environment variables for configuring your Openfront instance
+---
+
+# Environment Variables
+
+This guide documents all environment variables used to configure Openfront. Environment variables control database connections, authentication, payment providers, shipping integrations, file storage, email services, and more.
+
+<Note>
+All environment variables should be defined in a `.env` file in your project root. Never commit this file to version control.
+</Note>
+
+## Required Variables
+
+These variables are required for Openfront to function:
+
+### Database Connection
+
+<ParamField path="DATABASE_URL" type="string" required>
+  PostgreSQL database connection string.
+  
+  **Format**: `postgresql://username:password@host:port/database`
+  
+  **Example**:
+  ```env
+  DATABASE_URL="postgresql://openfront:password@localhost:5432/openfront"
+  ```
+  
+  <Tip>
+  Most hosting providers (Vercel, Railway, etc.) automatically set this variable when you add a PostgreSQL database.
+  </Tip>
+</ParamField>
+
+<ParamField path="SESSION_SECRET" type="string" required>
+  Secret key for encrypting session data. Must be at least 32 characters long.
+  
+  **Example**:
+  ```env
+  SESSION_SECRET="your-very-long-session-secret-minimum-32-characters"
+  ```
+  
+  **Generate a secure secret**:
+  ```bash
+  # Using Node.js
+  node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+  
+  # Using OpenSSL
+  openssl rand -base64 32
+  ```
+  
+  <Warning>
+  Never use the default value in production. Generate a unique, random secret for each environment.
+  </Warning>
+</ParamField>
+
+## Optional Variables
+
+### Database (Advanced)
+
+<ParamField path="SHADOW_DATABASE_URL" type="string" optional>
+  Shadow database URL for Prisma migrations. Used when your main database doesn't support schema diffing.
+  
+  **Format**: `postgresql://username:password@host:port/database_shadow`
+  
+  **Example**:
+  ```env
+  SHADOW_DATABASE_URL="postgresql://openfront:password@localhost:5432/openfront_shadow"
+  ```
+</ParamField>
+
+### Application Settings
+
+<ParamField path="NODE_ENV" type="string" default="development">
+  Node.js environment mode.
+  
+  **Options**: `development`, `production`, `test`
+  
+  **Example**:
+  ```env
+  NODE_ENV="production"
+  ```
+  
+  <Note>
+  In production mode, secure cookies are enforced and additional optimizations are enabled.
+  </Note>
+</ParamField>
+
+<ParamField path="PORT" type="number" default="3000">
+  Port for the Next.js application server.
+  
+  **Example**:
+  ```env
+  PORT="3001"
+  ```
+</ParamField>
+
+<ParamField path="NEXT_PUBLIC_DEFAULT_REGION" type="string" default="us">
+  Default region code for the storefront.
+  
+  **Example**:
+  ```env
+  NEXT_PUBLIC_DEFAULT_REGION="us"
+  ```
+</ParamField>
+
+<ParamField path="NEXT_PUBLIC_BACKEND_URL" type="string" optional>
+  Backend URL for API calls. Useful when frontend and backend are on different domains.
+  
+  **Example**:
+  ```env
+  NEXT_PUBLIC_BACKEND_URL="https://api.yourstore.com"
+  ```
+</ParamField>
+
+## Payment Providers
+
+Configure payment providers to accept online payments.
+
+### Stripe
+
+<ParamField path="STRIPE_SECRET_KEY" type="string" optional>
+  Stripe secret API key. Get this from your [Stripe Dashboard](https://dashboard.stripe.com/apikeys).
+  
+  **Format**: Starts with `sk_test_` (test) or `sk_live_` (production)
+  
+  **Example**:
+  ```env
+  STRIPE_SECRET_KEY="sk_test_51abc123..."
+  ```
+</ParamField>
+
+<ParamField path="STRIPE_WEBHOOK_SECRET" type="string" optional>
+  Stripe webhook signing secret for verifying webhook events.
+  
+  **Format**: Starts with `whsec_`
+  
+  **Example**:
+  ```env
+  STRIPE_WEBHOOK_SECRET="whsec_abc123..."
+  ```
+  
+  <Tip>
+  Create a webhook endpoint at `https://yourdomain.com/api/webhooks/stripe` in your Stripe Dashboard to get this secret.
+  </Tip>
+</ParamField>
+
+<ParamField path="NEXT_PUBLIC_STRIPE_KEY" type="string" optional>
+  Stripe publishable key for client-side operations.
+  
+  **Format**: Starts with `pk_test_` (test) or `pk_live_` (production)
+  
+  **Example**:
+  ```env
+  NEXT_PUBLIC_STRIPE_KEY="pk_test_51abc123..."
+  ```
+</ParamField>
+
+### PayPal
+
+<ParamField path="PAYPAL_CLIENT_ID" type="string" optional>
+  PayPal REST API client ID from your [PayPal Developer Dashboard](https://developer.paypal.com/).
+  
+  **Example**:
+  ```env
+  PAYPAL_CLIENT_ID="your-paypal-client-id"
+  ```
+</ParamField>
+
+<ParamField path="PAYPAL_CLIENT_SECRET" type="string" optional>
+  PayPal REST API client secret.
+  
+  **Example**:
+  ```env
+  PAYPAL_CLIENT_SECRET="your-paypal-client-secret"
+  ```
+</ParamField>
+
+<ParamField path="NEXT_PUBLIC_PAYPAL_CLIENT_ID" type="string" optional>
+  PayPal client ID for client-side SDK initialization.
+  
+  **Example**:
+  ```env
+  NEXT_PUBLIC_PAYPAL_CLIENT_ID="your-paypal-client-id"
+  ```
+</ParamField>
+
+<ParamField path="NEXT_PUBLIC_PAYPAL_SANDBOX" type="string" default="true">
+  Enable PayPal sandbox mode for testing.
+  
+  **Options**: `true` (sandbox), `false` (production)
+  
+  **Example**:
+  ```env
+  NEXT_PUBLIC_PAYPAL_SANDBOX="false"
+  ```
+</ParamField>
+
+<ParamField path="PAYPAL_WEBHOOK_ID" type="string" optional>
+  PayPal webhook ID for verifying webhook signatures.
+  
+  **Example**:
+  ```env
+  PAYPAL_WEBHOOK_ID="your-webhook-id"
+  ```
+</ParamField>
+
+<ParamField path="PAYPAL_API_URL" type="string" default="https://api.paypal.com">
+  PayPal API base URL. Override for sandbox testing.
+  
+  **Example**:
+  ```env
+  PAYPAL_API_URL="https://api.sandbox.paypal.com"
+  ```
+</ParamField>
+
+## Shipping Providers
+
+Configure shipping providers for rate calculation and label generation.
+
+### Shippo
+
+<ParamField path="SHIPPO_API_KEY" type="string" optional>
+  Shippo API key for shipping label generation and rate calculation.
+  
+  **Format**: Starts with `shippo_test_` (test) or `shippo_live_` (production)
+  
+  **Example**:
+  ```env
+  SHIPPO_API_KEY="shippo_test_abc123..."
+  ```
+  
+  Get your API key from [Shippo Dashboard](https://goshippo.com/user/apikeys/).
+</ParamField>
+
+## File Storage (S3-Compatible)
+
+Configure S3-compatible storage for product images and other files.
+
+<ParamField path="S3_BUCKET_NAME" type="string" default="keystone-test">
+  S3 bucket name for file storage.
+  
+  **Example**:
+  ```env
+  S3_BUCKET_NAME="openfront-assets"
+  ```
+</ParamField>
+
+<ParamField path="S3_REGION" type="string" default="ap-southeast-2">
+  AWS region for your S3 bucket.
+  
+  **Example**:
+  ```env
+  S3_REGION="us-east-1"
+  ```
+</ParamField>
+
+<ParamField path="S3_ACCESS_KEY_ID" type="string" default="keystone">
+  AWS access key ID with S3 permissions.
+  
+  **Example**:
+  ```env
+  S3_ACCESS_KEY_ID="AKIAIOSFODNN7EXAMPLE"
+  ```
+</ParamField>
+
+<ParamField path="S3_SECRET_ACCESS_KEY" type="string" default="keystone">
+  AWS secret access key.
+  
+  **Example**:
+  ```env
+  S3_SECRET_ACCESS_KEY="wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+  ```
+</ParamField>
+
+<ParamField path="S3_ENDPOINT" type="string" default="https://sfo3.digitaloceanspaces.com">
+  S3-compatible endpoint URL. Use this for DigitalOcean Spaces, Cloudflare R2, MinIO, etc.
+  
+  **Examples**:
+  ```env
+  # AWS S3 (optional, uses default)
+  S3_ENDPOINT="https://s3.us-east-1.amazonaws.com"
+  
+  # DigitalOcean Spaces
+  S3_ENDPOINT="https://nyc3.digitaloceanspaces.com"
+  
+  # Cloudflare R2
+  S3_ENDPOINT="https://abc123.r2.cloudflarestorage.com"
+  ```
+</ParamField>
+
+<Tip>
+**S3 Alternatives**: Openfront works with any S3-compatible storage provider including:
+- **AWS S3**: Native support
+- **DigitalOcean Spaces**: Set custom endpoint
+- **Cloudflare R2**: Set custom endpoint  
+- **MinIO**: Self-hosted S3-compatible storage
+- **Backblaze B2**: S3-compatible API
+</Tip>
+
+## Email Configuration (SMTP)
+
+Configure SMTP for transactional emails like order confirmations and password resets.
+
+<ParamField path="SMTP_HOST" type="string" optional>
+  SMTP server hostname.
+  
+  **Example**:
+  ```env
+  SMTP_HOST="smtp.gmail.com"
+  ```
+</ParamField>
+
+<ParamField path="SMTP_PORT" type="string" default="587">
+  SMTP server port.
+  
+  **Common ports**: `587` (TLS), `465` (SSL), `25` (unencrypted)
+  
+  **Example**:
+  ```env
+  SMTP_PORT="587"
+  ```
+</ParamField>
+
+<ParamField path="SMTP_USER" type="string" optional>
+  SMTP authentication username (usually your email address).
+  
+  **Example**:
+  ```env
+  SMTP_USER="your-email@gmail.com"
+  ```
+</ParamField>
+
+<ParamField path="SMTP_PASSWORD" type="string" optional>
+  SMTP authentication password or app-specific password.
+  
+  **Example**:
+  ```env
+  SMTP_PASSWORD="your-app-password"
+  ```
+  
+  <Tip>
+  For Gmail, you need to generate an [App Password](https://support.google.com/accounts/answer/185833) instead of using your regular password.
+  </Tip>
+</ParamField>
+
+<ParamField path="SMTP_FROM" type="string" optional>
+  "From" email address for outgoing emails.
+  
+  **Example**:
+  ```env
+  SMTP_FROM="noreply@yourstore.com"
+  ```
+</ParamField>
+
+<ParamField path="SMTP_STORE_LINK" type="string" optional>
+  Store URL to include in email templates.
+  
+  **Example**:
+  ```env
+  SMTP_STORE_LINK="https://yourstore.com"
+  ```
+</ParamField>
+
+## AI Assistant (Optional)
+
+Configure the built-in AI assistant powered by OpenRouter.
+
+<ParamField path="OPENROUTER_API_KEY" type="string" optional>
+  OpenRouter API key for AI assistant functionality.
+  
+  **Example**:
+  ```env
+  OPENROUTER_API_KEY="sk-or-v1-abc123..."
+  ```
+  
+  Get your API key from [OpenRouter](https://openrouter.ai/keys).
+</ParamField>
+
+<ParamField path="OPENROUTER_MODEL" type="string" optional>
+  Model to use for AI assistant.
+  
+  **Example**:
+  ```env
+  OPENROUTER_MODEL="anthropic/claude-3.5-sonnet"
+  ```
+</ParamField>
+
+<ParamField path="OPENROUTER_MAX_TOKENS" type="string" default="4000">
+  Maximum tokens for AI responses.
+  
+  **Example**:
+  ```env
+  OPENROUTER_MAX_TOKENS="8000"
+  ```
+</ParamField>
+
+## Advanced Configuration
+
+### View Order
+
+<ParamField path="NEXT_PUBLIC_VIEW_ORDER" type="string" optional>
+  Custom field ordering for admin dashboard views.
+  
+  **Example**:
+  ```env
+  NEXT_PUBLIC_VIEW_ORDER="title,description,price"
+  ```
+</ParamField>
+
+## Complete Example
+
+Here's a complete `.env.example` file with all variables:
+
+```env .env.example
+# ============================================
+# REQUIRED - Core Configuration
+# ============================================
+
+# Database Connection
+DATABASE_URL="postgresql://username:password@localhost:5432/openfront"
+
+# Session Secret (minimum 32 characters)
+SESSION_SECRET="your-very-long-session-secret-minimum-32-characters"
+
+# ============================================
+# OPTIONAL - Application Settings
+# ============================================
+
+# Environment
+NODE_ENV="development"
+PORT="3000"
+
+# Frontend Configuration
+NEXT_PUBLIC_DEFAULT_REGION="us"
+NEXT_PUBLIC_BACKEND_URL="http://localhost:3000"
+
+# ============================================
+# OPTIONAL - Payment Providers
+# ============================================
+
+# Stripe
+STRIPE_SECRET_KEY="sk_test_51..."
+STRIPE_WEBHOOK_SECRET="whsec_..."
+NEXT_PUBLIC_STRIPE_KEY="pk_test_51..."
+
+# PayPal
+PAYPAL_CLIENT_ID="your-paypal-client-id"
+PAYPAL_CLIENT_SECRET="your-paypal-client-secret"
+NEXT_PUBLIC_PAYPAL_CLIENT_ID="your-paypal-client-id"
+NEXT_PUBLIC_PAYPAL_SANDBOX="true"
+PAYPAL_WEBHOOK_ID="your-webhook-id"
+
+# ============================================
+# OPTIONAL - Shipping Providers
+# ============================================
+
+# Shippo
+SHIPPO_API_KEY="shippo_test_..."
+
+# ============================================
+# OPTIONAL - File Storage (S3-Compatible)
+# ============================================
+
+S3_BUCKET_NAME="openfront-assets"
+S3_REGION="us-east-1"
+S3_ACCESS_KEY_ID="your-access-key"
+S3_SECRET_ACCESS_KEY="your-secret-key"
+S3_ENDPOINT="https://s3.us-east-1.amazonaws.com"
+
+# ============================================
+# OPTIONAL - Email Configuration
+# ============================================
+
+SMTP_HOST="smtp.gmail.com"
+SMTP_PORT="587"
+SMTP_USER="your-email@gmail.com"
+SMTP_PASSWORD="your-app-password"
+SMTP_FROM="noreply@yourstore.com"
+SMTP_STORE_LINK="https://yourstore.com"
+
+# ============================================
+# OPTIONAL - AI Assistant
+# ============================================
+
+OPENROUTER_API_KEY="sk-or-v1-..."
+OPENROUTER_MODEL="anthropic/claude-3.5-sonnet"
+OPENROUTER_MAX_TOKENS="4000"
+```
+
+## Environment-Specific Configuration
+
+<Tabs>
+  <Tab title="Development">
+    ```env .env.development
+    NODE_ENV="development"
+    DATABASE_URL="postgresql://localhost:5432/openfront_dev"
+    SESSION_SECRET="dev-secret-at-least-32-characters-long"
+    
+    # Test mode for payment providers
+    STRIPE_SECRET_KEY="sk_test_..."
+    NEXT_PUBLIC_STRIPE_KEY="pk_test_..."
+    NEXT_PUBLIC_PAYPAL_SANDBOX="true"
+    
+    # Local S3 (MinIO)
+    S3_ENDPOINT="http://localhost:9000"
+    S3_ACCESS_KEY_ID="minioadmin"
+    S3_SECRET_ACCESS_KEY="minioadmin"
+    ```
+  </Tab>
+  
+  <Tab title="Production">
+    ```env .env.production
+    NODE_ENV="production"
+    DATABASE_URL="postgresql://user:pass@prod-db:5432/openfront"
+    SESSION_SECRET="production-secret-min-32-chars-very-secure-random"
+    
+    # Live payment providers
+    STRIPE_SECRET_KEY="sk_live_..."
+    NEXT_PUBLIC_STRIPE_KEY="pk_live_..."
+    NEXT_PUBLIC_PAYPAL_SANDBOX="false"
+    
+    # Production S3
+    S3_BUCKET_NAME="openfront-prod"
+    S3_REGION="us-east-1"
+    S3_ACCESS_KEY_ID="PROD_ACCESS_KEY"
+    S3_SECRET_ACCESS_KEY="PROD_SECRET_KEY"
+    
+    # Production SMTP
+    SMTP_HOST="smtp.sendgrid.net"
+    SMTP_USER="apikey"
+    SMTP_PASSWORD="SG.abc123..."
+    ```
+  </Tab>
+  
+  <Tab title="Testing">
+    ```env .env.test
+    NODE_ENV="test"
+    DATABASE_URL="postgresql://localhost:5432/openfront_test"
+    SESSION_SECRET="test-secret-at-least-32-characters-long"
+    
+    # Test email (Ethereal)
+    SMTP_HOST="smtp.ethereal.email"
+    SMTP_USER="test@ethereal.email"
+    SMTP_PASSWORD="test-password"
+    ```
+  </Tab>
+</Tabs>
+
+## Security Best Practices
+
+<Warning>
+**Never commit secrets to version control**. Always use `.env` files and add them to `.gitignore`.
+</Warning>
+
+<Steps>
+
+### Use Strong Secrets
+
+Generate cryptographically secure random values:
+
+```bash
+# Generate 32-byte secret
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+
+# Or with OpenSSL
+openssl rand -hex 32
+```
+
+### Use Environment-Specific Files
+
+Create separate `.env` files for each environment:
+
+- `.env.development` - Local development
+- `.env.production` - Production deployment
+- `.env.test` - Automated testing
+
+### Rotate Secrets Regularly
+
+Update `SESSION_SECRET` and API keys periodically, especially after team member changes.
+
+### Use Secret Management
+
+For production, consider using secret management services:
+
+- **Vercel**: Environment variables in project settings
+- **Railway**: Environment variables per deployment
+- **AWS**: AWS Secrets Manager or Parameter Store
+- **HashiCorp Vault**: Enterprise secret management
+
+</Steps>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Environment variables not loading">
+    Make sure your `.env` file is in the project root and properly formatted:
+    
+    ```env
+    # Correct
+    DATABASE_URL="postgresql://localhost/db"
+    
+    # Wrong - no spaces around =
+    DATABASE_URL = "postgresql://localhost/db"
+    
+    # Wrong - no quotes
+    DATABASE_URL=postgresql://localhost/db
+    ```
+  </Accordion>
+  
+  <Accordion title="NEXT_PUBLIC_ variables not updating">
+    `NEXT_PUBLIC_` variables are embedded at build time. Restart your dev server or rebuild:
+    
+    ```bash
+    # Kill and restart dev server
+    npm run dev
+    
+    # Or rebuild
+    npm run build
+    ```
+  </Accordion>
+  
+  <Accordion title="Payment provider credentials invalid">
+    Double-check:
+    - Using correct test vs. live keys
+    - Keys match the environment (test keys in development)
+    - No extra spaces or line breaks in values
+    - Webhook secrets match configured endpoints
+  </Accordion>
+  
+  <Accordion title="S3 uploads failing">
+    Verify:
+    - Bucket exists and is accessible
+    - Access keys have proper permissions
+    - Region matches bucket region
+    - Endpoint URL is correct for S3 alternative
+    - CORS is configured if using browser uploads
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Payment Setup" icon="credit-card" href="/integrations/payment-providers">
+    Configure Stripe or PayPal for payment processing
+  </Card>
+  <Card title="Shipping Setup" icon="truck" href="/integrations/shipping-providers">
+    Set up shipping providers and rates
+  </Card>
+  <Card title="Email Templates" icon="envelope" href="/environment-variables">
+    Customize transactional email templates
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Explore the GraphQL API
+  </Card>
+</CardGroup>

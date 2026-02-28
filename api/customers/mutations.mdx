@@ -1,0 +1,369 @@
+---
+title: 'Customer Mutations'
+description: 'Create and update customers, manage customer groups and user profiles'
+---
+
+## Overview
+
+Manage customer data including profile updates, addresses, passwords, and customer groups through GraphQL mutations.
+
+## Update Active User
+
+Update the authenticated user's profile information.
+
+### GraphQL Mutation
+
+```graphql
+mutation UpdateActiveUser($data: UserUpdateProfileInput!) {
+  updateActiveUser(data: $data) {
+    id
+    name
+    email
+    phone
+    onboardingStatus
+    orderWebhookUrl
+  }
+}
+```
+
+<ParamField body="data" type="UserUpdateProfileInput" required>
+  User profile update data
+  <ParamField body="email" type="String">
+    User email address
+  </ParamField>
+  <ParamField body="name" type="String">
+    Full name
+  </ParamField>
+  <ParamField body="phone" type="String">
+    Phone number
+  </ParamField>
+  <ParamField body="onboardingStatus" type="String">
+    Onboarding status (not_started, in_progress, completed, dismissed)
+  </ParamField>
+  <ParamField body="orderWebhookUrl" type="String">
+    Webhook URL for order notifications (Openship integration)
+  </ParamField>
+</ParamField>
+
+### Response
+
+<ResponseField name="id" type="string">
+  User unique identifier
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Updated full name
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Updated email address
+</ResponseField>
+
+### Example
+
+```graphql
+mutation {
+  updateActiveUser(data: {
+    name: "John Doe"
+    email: "john@example.com"
+    phone: "+1234567890"
+  }) {
+    id
+    name
+    email
+  }
+}
+```
+
+## Update Active User Password
+
+Change the password for the authenticated user.
+
+### GraphQL Mutation
+
+```graphql
+mutation UpdateActiveUserPassword(
+  $oldPassword: String!
+  $newPassword: String!
+  $confirmPassword: String!
+) {
+  updateActiveUserPassword(
+    oldPassword: $oldPassword
+    newPassword: $newPassword
+    confirmPassword: $confirmPassword
+  ) {
+    id
+    email
+  }
+}
+```
+
+<ParamField body="oldPassword" type="String" required>
+  Current password for verification
+</ParamField>
+
+<ParamField body="newPassword" type="String" required>
+  New password (minimum 10 characters)
+</ParamField>
+
+<ParamField body="confirmPassword" type="String" required>
+  Confirmation of new password
+</ParamField>
+
+## Create User Address
+
+Add a new address to the authenticated user's profile.
+
+### GraphQL Mutation
+
+```graphql
+mutation CreateActiveUserAddress($data: AddressCreateInput!) {
+  createActiveUserAddress(data: $data) {
+    id
+    addresses {
+      id
+      firstName
+      lastName
+      address1
+      address2
+      city
+      province
+      postalCode
+      country {
+        iso2
+        name
+      }
+      phone
+    }
+  }
+}
+```
+
+<ParamField body="data" type="AddressCreateInput" required>
+  Address data
+  <ParamField body="firstName" type="String" required>
+    First name
+  </ParamField>
+  <ParamField body="lastName" type="String" required>
+    Last name
+  </ParamField>
+  <ParamField body="address1" type="String" required>
+    Street address line 1
+  </ParamField>
+  <ParamField body="address2" type="String">
+    Street address line 2 (optional)
+  </ParamField>
+  <ParamField body="city" type="String" required>
+    City name
+  </ParamField>
+  <ParamField body="province" type="String" required>
+    State/province
+  </ParamField>
+  <ParamField body="postalCode" type="String" required>
+    Postal/ZIP code
+  </ParamField>
+  <ParamField body="phone" type="String">
+    Contact phone number
+  </ParamField>
+  <ParamField body="isBilling" type="Boolean">
+    Set as billing address
+  </ParamField>
+</ParamField>
+
+## Update User Address
+
+Update an existing address for the authenticated user.
+
+### GraphQL Mutation
+
+```graphql
+mutation UpdateActiveUserAddress(
+  $where: AddressWhereUniqueInput!
+  $data: AddressUpdateInput!
+) {
+  updateActiveUserAddress(where: $where, data: $data) {
+    id
+    addresses {
+      id
+      firstName
+      lastName
+      address1
+      city
+    }
+  }
+}
+```
+
+<ParamField body="where" type="AddressWhereUniqueInput" required>
+  Address identifier
+  <ParamField body="id" type="ID">
+    Address unique ID
+  </ParamField>
+</ParamField>
+
+<ParamField body="data" type="AddressUpdateInput" required>
+  Updated address fields
+</ParamField>
+
+## Delete User Address
+
+Remove an address from the authenticated user's profile.
+
+### GraphQL Mutation
+
+```graphql
+mutation DeleteActiveUserAddress($where: AddressWhereUniqueInput!) {
+  deleteActiveUserAddress(where: $where) {
+    id
+    address1
+    city
+  }
+}
+```
+
+<ParamField body="where" type="AddressWhereUniqueInput" required>
+  Address identifier
+  <ParamField body="id" type="ID">
+    Address unique ID
+  </ParamField>
+</ParamField>
+
+## Regenerate Customer Token
+
+Generate a new authentication token for the customer (used for Openship integration).
+
+### GraphQL Mutation
+
+```graphql
+mutation RegenerateCustomerToken {
+  regenerateCustomerToken {
+    success
+    token
+  }
+}
+```
+
+### Response
+
+<ResponseField name="success" type="boolean">
+  Indicates if token generation was successful
+</ResponseField>
+
+<ResponseField name="token" type="string">
+  New authentication token
+</ResponseField>
+
+## Customer Groups
+
+Manage customer group assignments using standard KeystoneJS mutations:
+
+### Create Customer Group
+
+```graphql
+mutation CreateCustomerGroup($data: CustomerGroupCreateInput!) {
+  createCustomerGroup(data: $data) {
+    id
+    name
+    metadata
+    users {
+      id
+      name
+      email
+    }
+  }
+}
+```
+
+<ParamField body="data" type="CustomerGroupCreateInput" required>
+  Customer group data
+  <ParamField body="name" type="String" required>
+    Group name
+  </ParamField>
+  <ParamField body="metadata" type="JSON">
+    Additional metadata
+  </ParamField>
+  <ParamField body="users" type="UserRelateToManyInput">
+    Users to add to the group
+  </ParamField>
+</ParamField>
+
+### Update Customer Group
+
+```graphql
+mutation UpdateCustomerGroup(
+  $where: CustomerGroupWhereUniqueInput!
+  $data: CustomerGroupUpdateInput!
+) {
+  updateCustomerGroup(where: $where, data: $data) {
+    id
+    name
+    users {
+      id
+      name
+    }
+  }
+}
+```
+
+### Add Users to Customer Group
+
+```graphql
+mutation {
+  updateCustomerGroup(
+    where: { id: "customer_group_id" }
+    data: {
+      users: {
+        connect: [
+          { id: "user_id_1" }
+          { id: "user_id_2" }
+        ]
+      }
+    }
+  ) {
+    id
+    name
+    users {
+      id
+      name
+      email
+    }
+  }
+}
+```
+
+## Create User (Admin)
+
+Create a new user account (requires admin permissions):
+
+```graphql
+mutation CreateUser($data: UserCreateInput!) {
+  createUser(data: $data) {
+    id
+    name
+    email
+    hasAccount
+  }
+}
+```
+
+<ParamField body="data" type="UserCreateInput" required>
+  User creation data
+  <ParamField body="name" type="String" required>
+    Full name
+  </ParamField>
+  <ParamField body="email" type="String" required>
+    Unique email address
+  </ParamField>
+  <ParamField body="password" type="String" required>
+    Password (minimum 10 characters)
+  </ParamField>
+  <ParamField body="phone" type="String">
+    Phone number
+  </ParamField>
+  <ParamField body="hasAccount" type="Boolean">
+    Has a registered account
+  </ParamField>
+  <ParamField body="customerGroups" type="CustomerGroupRelateToManyInput">
+    Customer groups to assign
+  </ParamField>
+</ParamField>

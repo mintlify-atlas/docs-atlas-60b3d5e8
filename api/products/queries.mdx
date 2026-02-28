@@ -1,0 +1,386 @@
+---
+title: Product Queries
+description: Query products and product variants from the Openfront GraphQL API
+---
+
+## Get Products
+
+Query multiple products with filtering, sorting, and pagination.
+
+```graphql
+query GetProducts {
+  products(
+    take: 20
+    skip: 0
+    orderBy: { createdAt: desc }
+    where: { status: { equals: "published" } }
+  ) {
+    id
+    title
+    handle
+    subtitle
+    status
+    isGiftcard
+    thumbnail
+    productType { id name }
+    productCollection { id title }
+    productCategory { id name }
+    productTags { id value }
+    createdAt
+    updatedAt
+  }
+}
+```
+
+### Response
+
+<ResponseField name="products" type="array">
+  Array of product objects
+  
+  <Expandable title="Product Object">
+    <ResponseField name="id" type="string">
+      Unique product identifier
+    </ResponseField>
+    
+    <ResponseField name="title" type="string" required>
+      Product title
+    </ResponseField>
+    
+    <ResponseField name="handle" type="string">
+      URL-friendly product handle (unique)
+    </ResponseField>
+    
+    <ResponseField name="subtitle" type="string">
+      Product subtitle or tagline
+    </ResponseField>
+    
+    <ResponseField name="description" type="document">
+      Rich text product description
+    </ResponseField>
+    
+    <ResponseField name="status" type="string">
+      Product status: `draft`, `proposed`, `published`, `rejected`
+    </ResponseField>
+    
+    <ResponseField name="isGiftcard" type="boolean">
+      Whether this product is a gift card
+    </ResponseField>
+    
+    <ResponseField name="thumbnail" type="string">
+      Virtual field - URL of the first product image
+    </ResponseField>
+    
+    <ResponseField name="discountable" type="boolean">
+      Whether discounts can be applied
+    </ResponseField>
+    
+    <ResponseField name="productType" type="object">
+      Product type classification
+    </ResponseField>
+    
+    <ResponseField name="productCollection" type="object">
+      Associated product collection
+    </ResponseField>
+    
+    <ResponseField name="productCategory" type="object">
+      Product category
+    </ResponseField>
+    
+    <ResponseField name="productTags" type="array">
+      Product tags for organization
+    </ResponseField>
+    
+    <ResponseField name="salesChannels" type="array">
+      Sales channels where product is available
+    </ResponseField>
+    
+    <ResponseField name="createdAt" type="datetime">
+      Product creation timestamp
+    </ResponseField>
+    
+    <ResponseField name="updatedAt" type="datetime">
+      Last update timestamp
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Get Single Product
+
+Query a single product by ID or handle.
+
+```graphql
+query GetProduct {
+  product(where: { handle: "vintage-tee" }) {
+    id
+    title
+    handle
+    subtitle
+    description
+    status
+    isGiftcard
+    thumbnail
+    discountable
+    productImages {
+      id
+      imagePath
+      image { url }
+      sortOrder
+    }
+    productVariants {
+      id
+      title
+      sku
+      barcode
+      inventoryQuantity
+      allowBackorder
+      manageInventory
+      moneyAmounts {
+        id
+        amount
+        currency { code }
+        region { id name }
+      }
+      productOptions {
+        id
+        value
+        option { id name }
+      }
+      measurements {
+        id
+        type
+        value
+        unit
+      }
+    }
+    productOptions {
+      id
+      name
+      values {
+        id
+        value
+      }
+    }
+    productType {
+      id
+      name
+    }
+    productCollection {
+      id
+      title
+      handle
+    }
+    productCategory {
+      id
+      name
+      handle
+    }
+    productTags {
+      id
+      value
+    }
+  }
+}
+```
+
+## Filter Products
+
+### By Status
+
+```graphql
+query PublishedProducts {
+  products(where: { status: { equals: "published" } }) {
+    id
+    title
+    status
+  }
+}
+```
+
+### By Collection
+
+```graphql
+query CollectionProducts {
+  products(
+    where: {
+      productCollection: {
+        handle: { equals: "summer-collection" }
+      }
+    }
+  ) {
+    id
+    title
+    productCollection { title }
+  }
+}
+```
+
+### By Category
+
+```graphql
+query CategoryProducts {
+  products(
+    where: {
+      productCategory: {
+        handle: { equals: "clothing" }
+      }
+    }
+  ) {
+    id
+    title
+    productCategory { name }
+  }
+}
+```
+
+### By Tags
+
+```graphql
+query TaggedProducts {
+  products(
+    where: {
+      productTags: {
+        some: {
+          value: { equals: "new-arrival" }
+        }
+      }
+    }
+  ) {
+    id
+    title
+    productTags { value }
+  }
+}
+```
+
+### Search Products
+
+```graphql
+query SearchProducts {
+  products(
+    where: {
+      OR: [
+        { title: { contains: "shirt", mode: insensitive } }
+        { subtitle: { contains: "shirt", mode: insensitive } }
+      ]
+    }
+  ) {
+    id
+    title
+    subtitle
+  }
+}
+```
+
+## Get Product Variants
+
+Query variants for a specific product.
+
+```graphql
+query GetProductVariants {
+  productVariants(
+    where: {
+      product: { handle: { equals: "vintage-tee" } }
+    }
+  ) {
+    id
+    title
+    sku
+    barcode
+    inventoryQuantity
+    allowBackorder
+    manageInventory
+    moneyAmounts {
+      amount
+      currency { code }
+      region { name }
+    }
+    productOptions {
+      value
+      option { name }
+    }
+    measurements {
+      type
+      value
+      unit
+    }
+  }
+}
+```
+
+## Sorting Options
+
+<ParamField path="orderBy" type="object">
+  Sort products by any field
+  
+  Examples:
+  - `{ createdAt: desc }` - Newest first
+  - `{ title: asc }` - Alphabetical
+  - `{ updatedAt: desc }` - Recently updated
+</ParamField>
+
+## Pagination
+
+<ParamField path="take" type="number">
+  Number of products to return (default: 50)
+</ParamField>
+
+<ParamField path="skip" type="number">
+  Number of products to skip (for pagination)
+</ParamField>
+
+## Virtual Fields
+
+Openfront products include computed virtual fields:
+
+### thumbnail
+
+Returns the URL of the first product image.
+
+```graphql
+{
+  product(where: { id: "..." }) {
+    thumbnail
+  }
+}
+```
+
+### dimensionsRange
+
+Returns the min/max dimensions across all variants.
+
+```graphql
+{
+  product(where: { id: "..." }) {
+    dimensionsRange
+  }
+}
+```
+
+Returns:
+```json
+{
+  "weight": { "min": 100, "max": 500, "unit": "g" },
+  "length": { "min": 10, "max": 30, "unit": "cm" },
+  "width": { "min": 5, "max": 15, "unit": "cm" },
+  "height": { "min": 2, "max": 5, "unit": "cm" }
+}
+```
+
+## Access Control
+
+<Note>
+Product queries are publicly accessible but filtered by status:
+- **Unauthenticated users**: Only see `published` products
+- **Admin users**: See all products regardless of status
+</Note>
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Product Mutations" icon="edit" href="/api/products/mutations">
+    Create and update products
+  </Card>
+  <Card title="Product Models" icon="database" href="/core-concepts/data-models">
+    Product data schema
+  </Card>
+</CardGroup>

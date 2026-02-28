@@ -1,0 +1,389 @@
+---
+title: 'Capture Payment'
+description: 'Complete and capture payments for carts and invoices'
+---
+
+## Overview
+
+Payment capture is the final step in the payment process where funds are transferred from the customer to the merchant. Openfront supports automatic payment capture through cart completion and manual capture for invoices.
+
+## Complete Active Cart
+
+Finalize a cart and capture payment to create an order.
+
+### GraphQL Mutation
+
+```graphql
+mutation CompleteActiveCart(
+  $cartId: ID!
+  $paymentSessionId: ID
+) {
+  completeActiveCart(
+    cartId: $cartId
+    paymentSessionId: $paymentSessionId
+  )
+}
+```
+
+<ParamField path="cartId" type="ID" required>
+  Unique identifier of the cart to complete
+</ParamField>
+
+<ParamField path="paymentSessionId" type="ID">
+  Payment session ID for paid orders. Omit for account/customer token orders (Openship flow)
+</ParamField>
+
+### Response
+
+Returns a complete order object:
+
+<ResponseField name="id" type="string">
+  Order unique identifier
+</ResponseField>
+
+<ResponseField name="displayId" type="number">
+  Human-readable order number
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Order status ("pending" after creation)
+</ResponseField>
+
+<ResponseField name="total" type="string">
+  Total order amount
+</ResponseField>
+
+<ResponseField name="subtotal" type="string">
+  Subtotal before tax and shipping
+</ResponseField>
+
+<ResponseField name="tax" type="string">
+  Tax amount
+</ResponseField>
+
+<ResponseField name="shipping" type="string">
+  Shipping cost
+</ResponseField>
+
+<ResponseField name="secretKey" type="string">
+  Secret key for guest order tracking (only for guest orders)
+</ResponseField>
+
+<ResponseField name="shippingAddress" type="object">
+  Delivery address details
+</ResponseField>
+
+### Payment Flows
+
+The `completeActiveCart` mutation handles two different payment flows:
+
+#### 1. Paid Orders (Regular Storefront)
+
+```graphql
+mutation {
+  completeActiveCart(
+    cartId: "cart_123"
+    paymentSessionId: "session_456"
+  )
+}
+```
+
+For regular storefront orders with payment processing:
+- Requires `paymentSessionId`
+- Captures payment through Stripe, PayPal, or manual payment
+- Creates payment record with status "captured" or "pending"
+- Order is created immediately
+
+#### 2. Account Orders (Openship/Business Accounts)
+
+```graphql
+mutation {
+  completeActiveCart(
+    cartId: "cart_123"
+    # No paymentSessionId
+  )
+}
+```
+
+For business account orders:
+- No `paymentSessionId` provided
+- Requires authenticated user with active business account
+- Validates credit limit before creating order
+- Adds order to account as unpaid line item
+- No immediate payment capture
+
+### Example - Complete Cart with Stripe Payment
+
+```graphql
+mutation {
+  completeActiveCart(
+    cartId: "cart_abc123"
+    paymentSessionId: "session_xyz789"
+  )
+}
+```
+
+### Payment Status in Orders
+
+When a payment is captured, the following occurs:
+
+1. **Payment record created** with status "captured"
+2. **Capture record created** linking to the payment
+3. **Order payment status** updated to "captured"
+4. **Order event created** with type "PAYMENT_CAPTURED"
+
+## Complete Invoice Payment
+
+Capture payment for an invoice.
+
+### GraphQL Mutation
+
+```graphql
+mutation CompleteInvoicePayment($paymentSessionId: ID!) {
+  completeInvoicePayment(paymentSessionId: $paymentSessionId) {
+    id
+    status
+    success
+    message
+    error
+  }
+}
+```
+
+<ParamField path="paymentSessionId" type="ID" required>
+  Payment session ID associated with the invoice
+</ParamField>
+
+### Response
+
+<ResponseField name="id" type="string">
+  Invoice unique identifier
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Invoice status after payment
+</ResponseField>
+
+<ResponseField name="success" type="boolean">
+  Whether payment was successful
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Success or error message
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error details if payment failed
+</ResponseField>
+
+### Example
+
+```graphql
+mutation {
+  completeInvoicePayment(paymentSessionId: "session_inv_123") {
+    id
+    status
+    success
+    message
+  }
+}
+```
+
+## Pay Invoice (Alternative Method)
+
+Pay an invoice with custom payment data.
+
+### GraphQL Mutation
+
+```graphql
+mutation PayInvoice(
+  $invoiceId: ID!
+  $paymentData: PaymentInput!
+) {
+  payInvoice(invoiceId: $invoiceId, paymentData: $paymentData) {
+    success
+    invoice {
+      id
+      status
+    }
+    payment {
+      id
+      status
+      amount
+    }
+    message
+    error
+  }
+}
+```
+
+<ParamField path="invoiceId" type="ID" required>
+  Invoice unique identifier
+</ParamField>
+
+<ParamField path="paymentData" type="PaymentInput" required>
+  Payment information
+  <ParamField body="paymentMethod" type="String" required>
+    Payment method identifier
+  </ParamField>
+  <ParamField body="paymentMethodId" type="String">
+    Provider-specific payment method ID
+  </ParamField>
+  <ParamField body="data" type="JSON">
+    Additional payment data
+  </ParamField>
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean">
+  Payment success status
+</ResponseField>
+
+<ResponseField name="invoice" type="object">
+  Updated invoice object
+</ResponseField>
+
+<ResponseField name="payment" type="object">
+  Created payment record
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Result message
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error details if failed
+</ResponseField>
+
+## Manual Payment Update
+
+Update payment status directly (requires admin permissions):
+
+```graphql
+mutation UpdatePayment(
+  $where: PaymentWhereUniqueInput!
+  $data: PaymentUpdateInput!
+) {
+  updatePayment(where: $where, data: $data) {
+    id
+    status
+    amount
+    capturedAt
+    order {
+      id
+      paymentStatus
+    }
+  }
+}
+```
+
+### Payment Status Transitions
+
+Valid payment status values:
+
+<ResponseField name="pending" type="string">
+  Payment initiated but not processed
+</ResponseField>
+
+<ResponseField name="authorized" type="string">
+  Payment authorized but not captured
+</ResponseField>
+
+<ResponseField name="captured" type="string">
+  Payment successfully captured (triggers automatic capture record creation)
+</ResponseField>
+
+<ResponseField name="failed" type="string">
+  Payment processing failed
+</ResponseField>
+
+<ResponseField name="canceled" type="string">
+  Payment canceled
+</ResponseField>
+
+### Example - Capture Authorized Payment
+
+```graphql
+mutation {
+  updatePayment(
+    where: { id: "payment_123" }
+    data: { status: "captured" }
+  ) {
+    id
+    status
+    capturedAt
+    order {
+      paymentStatus
+    }
+  }
+}
+```
+
+When status is updated to "captured", the system automatically:
+- Sets `capturedAt` timestamp
+- Creates a `Capture` record
+- Updates order `paymentStatus` to "captured"
+- Creates an order event "PAYMENT_CAPTURED"
+
+## Payment Provider Integration
+
+### Stripe Payment Capture
+
+Stripe payments are captured automatically in `completeActiveCart`:
+
+1. Payment intent retrieved from session data
+2. Payment status checked
+3. If `requires_capture`, payment is captured via Stripe API
+4. Payment record created with status "captured"
+
+### PayPal Payment Capture
+
+PayPal payments are verified in `completeActiveCart`:
+
+1. PayPal order verified via API
+2. Order status checked (COMPLETED or APPROVED)
+3. Payment record created with status "captured"
+
+### Manual Payments
+
+For cash on delivery or manual payment methods:
+
+1. Payment record created with status "manual_pending"
+2. Order created successfully
+3. Payment can be manually updated to "captured" later
+
+## Webhook Handling
+
+Handle payment provider webhooks for asynchronous payment updates:
+
+```graphql
+mutation HandlePaymentProviderWebhook(
+  $providerId: ID!
+  $event: JSON!
+  $headers: JSON!
+) {
+  handlePaymentProviderWebhook(
+    providerId: $providerId
+    event: $event
+    headers: $headers
+  ) {
+    success
+    message
+    statusCode
+    error
+  }
+}
+```
+
+<ParamField path="providerId" type="ID" required>
+  Payment provider identifier
+</ParamField>
+
+<ParamField path="event" type="JSON" required>
+  Webhook event data from payment provider
+</ParamField>
+
+<ParamField path="headers" type="JSON" required>
+  HTTP headers for signature verification
+</ParamField>

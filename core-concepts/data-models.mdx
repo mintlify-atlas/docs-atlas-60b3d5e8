@@ -1,0 +1,1137 @@
+---
+title: Data Models
+description: Complete reference for Openfront's 88+ KeystoneJS data models including products, orders, customers, payments, and more
+---
+
+## Overview
+
+Openfront's data layer is powered by **88 KeystoneJS models** organized into logical domains. Each model is defined declaratively and automatically generates GraphQL queries, mutations, and database tables.
+
+<Note>
+All models are located in `features/keystone/models/` and exported from `features/keystone/models/index.ts`.
+</Note>
+
+## Model Categories
+
+```mermaid
+graph TB
+    subgraph "Product Domain"
+        P[Product]
+        PV[ProductVariant]
+        PI[ProductImage]
+        PC[ProductCollection]
+    end
+    
+    subgraph "Order Domain"
+        O[Order]
+        OL[OrderLineItem]
+        C[Cart]
+        L[LineItem]
+    end
+    
+    subgraph "Customer Domain"
+        U[User]
+        A[Address]
+        CG[CustomerGroup]
+    end
+    
+    subgraph "Payment Domain"
+        PAY[Payment]
+        PP[PaymentProvider]
+        PS[PaymentSession]
+    end
+    
+    subgraph "Fulfillment Domain"
+        F[Fulfillment]
+        SM[ShippingMethod]
+        SL[ShippingLabel]
+    end
+```
+
+## Core E-Commerce Models
+
+### Product Models
+
+<AccordionGroup>
+  <Accordion title="Product" icon="box">
+    The main product model representing items in your catalog.
+
+    **Key Fields:**
+    - `title` (text, required) - Product name
+    - `handle` (text, unique) - URL-friendly slug
+    - `description` (document) - Rich text description
+    - `status` (enum) - draft | proposed | published | rejected
+    - `isGiftcard` (boolean) - Whether this is a gift card product
+    - `discountable` (boolean) - Whether discounts can be applied
+
+    **Relationships:**
+    - `productVariants` → ProductVariant (one-to-many)
+    - `productImages` → ProductImage (many-to-many)
+    - `productCollections` → ProductCollection (many-to-many)
+    - `productCategories` → ProductCategory (many-to-many)
+    - `productTags` → ProductTag (many-to-many)
+    - `productType` → ProductType
+    - `shippingProfile` → ShippingProfile
+
+    **Virtual Fields:**
+    - `thumbnail` - First product image URL
+    - `dimensionsRange` - Min/max dimensions from variants
+    - `defaultDimensions` - Default variant dimensions
+
+    **Example:**
+    ```graphql
+    query {
+      products(where: { status: { equals: "published" } }) {
+        id
+        title
+        handle
+        thumbnail
+        productVariants {
+          id
+          title
+          sku
+        }
+      }
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="ProductVariant" icon="layer-group">
+    Product variations (size, color, etc.) with separate SKUs and pricing.
+
+    **Key Fields:**
+    - `title` (text) - Variant name (e.g., "Large / Blue")
+    - `sku` (text, unique) - Stock keeping unit
+    - `barcode` (text) - UPC/EAN barcode
+    - `inventoryQuantity` (integer) - Stock on hand
+    - `allowBackorder` (boolean) - Allow orders when out of stock
+    - `manageInventory` (boolean) - Track inventory for this variant
+
+    **Relationships:**
+    - `product` → Product (required)
+    - `productOptionValues` → ProductOptionValue (many-to-many)
+    - `moneyAmounts` → MoneyAmount (one-to-many)
+    - `measurements` → Measurement (one-to-many)
+
+    **Virtual Fields:**
+    - `formattedPrice` - Formatted price string
+    - `inStock` - Whether variant has inventory
+  </Accordion>
+
+  <Accordion title="ProductImage" icon="image">
+    Product images with S3 storage integration.
+
+    **Key Fields:**
+    - `image` (image) - S3-stored image
+    - `altText` (text) - Accessibility description
+    - `imagePath` (text) - External image URL
+
+    **Relationships:**
+    - `products` → Product (many-to-many)
+  </Accordion>
+
+  <Accordion title="ProductCollection" icon="folder">
+    Product groupings for merchandising and organization.
+
+    **Key Fields:**
+    - `title` (text, required)
+    - `handle` (text, unique)
+    - `metadata` (json)
+
+    **Relationships:**
+    - `products` → Product (many-to-many)
+  </Accordion>
+
+  <Accordion title="ProductCategory" icon="tags">
+    Hierarchical product categorization.
+
+    **Key Fields:**
+    - `name` (text, required)
+    - `handle` (text, unique)
+    - `isActive` (boolean)
+    - `isInternal` (boolean)
+
+    **Relationships:**
+    - `products` → Product (many-to-many)
+    - `parent` → ProductCategory (self-referencing)
+  </Accordion>
+
+  <Accordion title="MoneyAmount" icon="dollar-sign">
+    Multi-currency pricing for product variants.
+
+    **Key Fields:**
+    - `amount` (integer) - Price in smallest currency unit (cents)
+    - `minQuantity` (integer) - Minimum order quantity
+    - `maxQuantity` (integer) - Maximum order quantity
+
+    **Relationships:**
+    - `productVariant` → ProductVariant
+    - `region` → Region
+    - `currency` → Currency
+    - `priceList` → PriceList
+
+    **Virtual Fields:**
+    - `calculatedPrice` - Final price after rules and lists
+  </Accordion>
+</AccordionGroup>
+
+### Order Models
+
+<AccordionGroup>
+  <Accordion title="Order" icon="shopping-cart">
+    Customer orders with complete lifecycle management.
+
+    **Key Fields:**
+    - `displayId` (integer, required) - Human-readable order number
+    - `email` (text, required) - Customer email
+    - `status` (enum) - pending | completed | archived | canceled | requires_action
+    - `taxRate` (float) - Applied tax rate
+    - `canceledAt` (timestamp) - Cancellation date
+    - `secretKey` (text, auto-generated) - Order verification key
+
+    **Relationships:**
+    - `user` → User - Customer who placed the order
+    - `cart` → Cart - Original shopping cart
+    - `lineItems` → OrderLineItem (one-to-many)
+    - `shippingAddress` → Address
+    - `billingAddress` → Address
+    - `region` → Region
+    - `currency` → Currency
+    - `payments` → Payment (one-to-many)
+    - `fulfillments` → Fulfillment (one-to-many)
+    - `returns` → Return (one-to-many)
+    - `discounts` → Discount (many-to-many)
+    - `events` → OrderEvent (one-to-many)
+
+    **Virtual Fields:**
+    - `subtotal` - Formatted subtotal
+    - `shipping` - Formatted shipping cost
+    - `discount` - Formatted discount amount
+    - `tax` - Formatted tax amount
+    - `total` - Formatted total price
+    - `rawTotal` - Numeric total (in cents)
+    - `fulfillmentStatus` - Fulfillment progress
+    - `paymentDetails` - Payment information
+    - `unfulfilled` - Items not yet fulfilled
+
+    **Hooks:**
+    - `afterOperation` - Sends order confirmation email on creation
+    - `beforeOperation` - Creates order events for status changes
+
+    **Example:**
+    ```graphql
+    query {
+      orders(
+        where: { status: { equals: "pending" } }
+        orderBy: { createdAt: desc }
+      ) {
+        id
+        displayId
+        email
+        total
+        subtotal
+        fulfillmentStatus
+        lineItems {
+          id
+          title
+          quantity
+          formattedTotal
+        }
+      }
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Cart" icon="cart-shopping">
+    Shopping cart with automatic calculations.
+
+    **Key Fields:**
+    - `email` (text) - Guest checkout email
+    - `type` (enum) - default | swap | draft_order | payment_link | claim
+    - `metadata` (json) - Custom data
+    - `context` (json) - Session context
+    - `abandonedEmailSent` (boolean) - Abandoned cart tracking
+
+    **Relationships:**
+    - `user` → User (optional for guest carts)
+    - `region` → Region (required)
+    - `lineItems` → LineItem (one-to-many)
+    - `shippingAddress` → Address
+    - `billingAddress` → Address
+    - `shippingMethods` → ShippingMethod (one-to-many)
+    - `discounts` → Discount (many-to-many)
+    - `paymentCollection` → PaymentCollection
+    - `order` → Order (when completed)
+
+    **Virtual Fields:**
+    - `subtotal` - Formatted subtotal
+    - `total` - Formatted total with tax and shipping
+    - `rawTotal` - Numeric total (in cents)
+    - `discount` - Applied discount amount
+    - `tax` - Calculated tax
+    - `shipping` - Shipping cost
+    - `checkoutStep` - Current checkout step (cart | address | delivery | payment | review)
+    - `status` - ACTIVE | COMPLETED
+
+    **Hooks:**
+    - `beforeOperation` - Auto-assigns user, handles region changes
+
+    **Example:**
+    ```graphql
+    mutation AddToCart {
+      addToCart(
+        cartId: "..."
+        variantId: "..."
+        quantity: 2
+      ) {
+        id
+        subtotal
+        total
+        lineItems {
+          id
+          title
+          quantity
+        }
+      }
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="LineItem" icon="list">
+    Cart line items with quantity and pricing.
+
+    **Key Fields:**
+    - `title` (text, required) - Product title (snapshot)
+    - `quantity` (integer, required) - Item quantity
+    - `sku` (text) - SKU at time of add to cart
+    - `thumbnail` (text) - Product image URL
+    - `variantTitle` (text) - Variant name
+    - `fulfillQuantity` (integer) - Quantity fulfilled
+    - `returnedQuantity` (integer) - Quantity returned
+
+    **Relationships:**
+    - `cart` → Cart
+    - `productVariant` → ProductVariant
+    - `order` → Order (when cart is completed)
+
+    **Virtual Fields:**
+    - `formattedUnitPrice` - Formatted price per unit
+    - `formattedTotal` - Formatted line total
+  </Accordion>
+
+  <Accordion title="OrderLineItem" icon="receipt">
+    Order-specific line items (created from cart line items).
+
+    **Key Fields:**
+    - `title` (text, required)
+    - `quantity` (integer, required)
+    - `sku` (text)
+    - `variantTitle` (text)
+    - `productData` (json) - Product snapshot
+    - `variantData` (json) - Variant snapshot
+
+    **Relationships:**
+    - `order` → Order
+    - `moneyAmount` → OrderMoneyAmount
+    - `fulfillmentItems` → FulfillmentItem (one-to-many)
+  </Accordion>
+</AccordionGroup>
+
+### Customer Models
+
+<AccordionGroup>
+  <Accordion title="User" icon="user">
+    Customer and admin user accounts.
+
+    **Key Fields:**
+    - `name` (text, required) - Full name
+    - `email` (text, unique, required) - Email address
+    - `password` (password, required) - Hashed password
+    - `phone` (text) - Phone number
+    - `hasAccount` (boolean) - Whether user has account access
+    - `customerToken` (text, unique) - API token for customer
+    - `onboardingStatus` (enum) - not_started | in_progress | completed | dismissed
+
+    **Relationships:**
+    - `role` → Role - Permission role
+    - `addresses` → Address (one-to-many)
+    - `orders` → Order (one-to-many)
+    - `carts` → Cart (one-to-many)
+    - `customerGroups` → CustomerGroup (many-to-many)
+    - `accounts` → Account (one-to-many) - Business accounts
+    - `apiKeys` → ApiKey (one-to-many)
+
+    **Virtual Fields:**
+    - `firstName` - Extracted first name
+    - `lastName` - Extracted last name
+    - `activeCartId` - Most recent active cart ID
+    - `billingAddress` - Primary billing address
+
+    **Example:**
+    ```graphql
+    query {
+      user(where: { id: "..." }) {
+        id
+        name
+        email
+        firstName
+        lastName
+        activeCartId
+        addresses {
+          id
+          address1
+          city
+          country { displayName }
+        }
+      }
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Address" icon="location-dot">
+    Shipping and billing addresses.
+
+    **Key Fields:**
+    - `firstName` (text)
+    - `lastName` (text)
+    - `company` (text)
+    - `address1` (text, required)
+    - `address2` (text)
+    - `city` (text, required)
+    - `province` (text) - State/province
+    - `postalCode` (text, required)
+    - `phone` (text)
+    - `isBilling` (boolean)
+    - `isShipping` (boolean)
+
+    **Relationships:**
+    - `user` → User
+    - `country` → Country (required)
+    - `ordersUsingAsShippingAddress` → Order (one-to-many)
+    - `ordersUsingAsBillingAddress` → Order (one-to-many)
+
+    **Virtual Fields:**
+    - `formattedAddress` - Full formatted address string
+  </Accordion>
+
+  <Accordion title="CustomerGroup" icon="users">
+    Customer segmentation for targeted pricing and discounts.
+
+    **Key Fields:**
+    - `name` (text, required)
+    - `metadata` (json)
+
+    **Relationships:**
+    - `users` → User (many-to-many)
+    - `priceLists` → PriceList (many-to-many)
+  </Accordion>
+</AccordionGroup>
+
+## Payment & Billing Models
+
+<AccordionGroup>
+  <Accordion title="Payment" icon="credit-card">
+    Payment records for orders.
+
+    **Key Fields:**
+    - `status` (enum) - pending | authorized | captured | failed | canceled
+    - `amount` (integer, required) - Amount in cents
+    - `currencyCode` (text, required)
+    - `amountRefunded` (integer) - Total refunded
+    - `data` (json) - Provider-specific data
+    - `capturedAt` (timestamp)
+    - `canceledAt` (timestamp)
+
+    **Relationships:**
+    - `order` → Order
+    - `cart` → Cart
+    - `currency` → Currency
+    - `user` → User
+    - `captures` → Capture (one-to-many)
+    - `refunds` → Refund (one-to-many)
+    - `paymentCollection` → PaymentCollection
+
+    **Virtual Fields:**
+    - `paymentLink` - Link to payment provider dashboard (Stripe/PayPal)
+
+    **Hooks:**
+    - `beforeOperation` - Creates order events and capture records
+  </Accordion>
+
+  <Accordion title="PaymentProvider" icon="building-columns">
+    Payment integration configuration (Stripe, PayPal, etc.).
+
+    **Key Fields:**
+    - `name` (text, required) - Provider name
+    - `code` (text, unique, required) - Must start with "pp_"
+    - `isInstalled` (boolean) - Whether provider is active
+    - `credentials` (json) - API keys and secrets
+    - `createPaymentFunction` (text) - Adapter function name
+    - `capturePaymentFunction` (text) - Adapter function name
+    - `refundPaymentFunction` (text) - Adapter function name
+    - `handleWebhookFunction` (text) - Webhook handler name
+
+    **Relationships:**
+    - `regions` → Region (many-to-many)
+    - `sessions` → PaymentSession (one-to-many)
+
+    **Example:**
+    ```typescript
+    // Payment provider adapter implementation
+    const paymentResult = await paymentProviderAdapter.createPaymentFunction({
+      cart,
+      amount: cart.total,
+      currency: cart.currency.code,
+      customer: cart.customer
+    });
+    ```
+  </Accordion>
+
+  <Accordion title="PaymentSession" icon="clock">
+    Temporary payment sessions during checkout.
+
+    **Key Fields:**
+    - `amount` (integer) - Session amount
+    - `status` (enum) - pending | authorized | requires_more
+    - `isSelected` (boolean) - Currently selected payment method
+    - `data` (json) - Session data from provider
+
+    **Relationships:**
+    - `paymentProvider` → PaymentProvider
+    - `paymentCollection` → PaymentCollection
+  </Accordion>
+
+  <Accordion title="PaymentCollection" icon="wallet">
+    Collection of payment sessions for a checkout.
+
+    **Key Fields:**
+    - `amount` (integer, required)
+    - `currencyCode` (text, required)
+    - `status` (enum) - not_paid | awaiting | authorized | partially_authorized | canceled
+
+    **Relationships:**
+    - `cart` → Cart
+    - `region` → Region
+    - `paymentSessions` → PaymentSession (one-to-many)
+    - `payments` → Payment (one-to-many)
+  </Accordion>
+</AccordionGroup>
+
+## Fulfillment & Shipping Models
+
+<AccordionGroup>
+  <Accordion title="Fulfillment" icon="truck">
+    Order fulfillment records.
+
+    **Key Fields:**
+    - `canceledAt` (timestamp)
+    - `shippedAt` (timestamp)
+    - `metadata` (json)
+
+    **Relationships:**
+    - `order` → Order
+    - `fulfillmentItems` → FulfillmentItem (one-to-many)
+    - `shippingLabels` → ShippingLabel (one-to-many)
+    - `location` → Location - Fulfillment warehouse
+  </Accordion>
+
+  <Accordion title="ShippingMethod" icon="box-open">
+    Selected shipping method for cart/order.
+
+    **Key Fields:**
+    - `price` (integer) - Shipping cost in cents
+    - `data` (json) - Method details
+
+    **Relationships:**
+    - `shippingOption` → ShippingOption
+    - `cart` → Cart
+    - `order` → Order
+  </Accordion>
+
+  <Accordion title="ShippingLabel" icon="tag">
+    Shipping labels from providers (Shippo, ShipEngine).
+
+    **Key Fields:**
+    - `trackingNumber` (text)
+    - `trackingUrl` (text)
+    - `labelUrl` (text) - PDF label URL
+    - `carrier` (text) - USPS, FedEx, UPS, etc.
+    - `service` (text) - Service level
+    - `rate` (integer) - Actual shipping cost
+
+    **Relationships:**
+    - `fulfillment` → Fulfillment
+    - `order` → Order
+  </Accordion>
+
+  <Accordion title="ShippingProvider" icon="truck-fast">
+    Shipping integration configuration.
+
+    **Key Fields:**
+    - `name` (text, required)
+    - `code` (text, unique) - Must start with "sp_"
+    - `isInstalled` (boolean)
+    - `credentials` (json)
+    - `getRatesFunction` (text) - Adapter function
+    - `createLabelFunction` (text) - Adapter function
+    - `validateAddressFunction` (text) - Adapter function
+
+    **Relationships:**
+    - `shippingOptions` → ShippingOption (one-to-many)
+  </Accordion>
+</AccordionGroup>
+
+## Discount & Promotion Models
+
+<AccordionGroup>
+  <Accordion title="Discount" icon="percent">
+    Discount codes and automatic promotions.
+
+    **Key Fields:**
+    - `code` (text, unique) - Discount code (e.g., "SUMMER20")
+    - `isDynamic` (boolean) - Auto-generated codes
+    - `isDisabled` (boolean)
+    - `startsAt` (timestamp)
+    - `endsAt` (timestamp)
+    - `usageLimit` (integer)
+    - `usageCount` (integer)
+
+    **Relationships:**
+    - `discountRule` → DiscountRule - Discount logic
+    - `regions` → Region (many-to-many)
+    - `carts` → Cart (many-to-many)
+    - `orders` → Order (many-to-many)
+  </Accordion>
+
+  <Accordion title="DiscountRule" icon="calculator">
+    Discount calculation logic.
+
+    **Key Fields:**
+    - `type` (enum) - percentage | fixed | free_shipping
+    - `value` (float) - Discount value (percentage or amount)
+    - `allocation` (enum) - total | item
+
+    **Relationships:**
+    - `discount` → Discount
+    - `discountConditions` → DiscountCondition (one-to-many)
+    - `products` → Product (many-to-many) - Direct product targeting
+  </Accordion>
+
+  <Accordion title="DiscountCondition" icon="filter">
+    Conditions for discount application.
+
+    **Key Fields:**
+    - `type` (enum) - products | product_types | product_collections | product_tags | customer_groups
+    - `operator` (enum) - in | not_in
+
+    **Relationships:**
+    - `discountRule` → DiscountRule
+    - `products` → Product (many-to-many)
+    - `productTypes` → ProductType (many-to-many)
+    - `productCollections` → ProductCollection (many-to-many)
+    - `productTags` → ProductTag (many-to-many)
+    - `customerGroups` → CustomerGroup (many-to-many)
+  </Accordion>
+
+  <Accordion title="GiftCard" icon="gift">
+    Gift cards with balance tracking.
+
+    **Key Fields:**
+    - `code` (text, unique) - Gift card code
+    - `value` (integer) - Original value in cents
+    - `balance" (integer) - Remaining balance
+    - `isDisabled` (boolean)
+    - `endsAt` (timestamp)
+
+    **Relationships:**
+    - `region` → Region
+    - `order" → Order - Purchase order
+    - `carts` → Cart (many-to-many)
+    - `transactions` → GiftCardTransaction (one-to-many)
+  </Accordion>
+</AccordionGroup>
+
+## Returns & Claims Models
+
+<AccordionGroup>
+  <Accordion title="Return" icon="rotate-left">
+    Customer return requests.
+
+    **Key Fields:**
+    - `status` (enum) - requested | received | requires_action | canceled
+    - `refundAmount" (integer)
+    - `receivedAt" (timestamp)
+
+    **Relationships:**
+    - `order` → Order
+    - `returnItems` → ReturnItem (one-to-many)
+    - `shippingMethod" → ShippingMethod
+  </Accordion>
+
+  <Accordion title="ClaimOrder" icon="file-invoice">
+    Order claims for damaged/missing items.
+
+    **Key Fields:**
+    - `type` (enum) - refund | replace
+    - `status` (enum) - pending | accepted | rejected
+    - `refundAmount" (integer)
+
+    **Relationships:**
+    - `order` → Order
+    - `claimItems` → ClaimItem (one-to-many)
+    - `additionalItems" → LineItem (one-to-many) - Replacement items
+  </Accordion>
+</AccordionGroup>
+
+## Regional & Localization Models
+
+<AccordionGroup>
+  <Accordion title="Region" icon="earth-americas">
+    Multi-regional commerce support.
+
+    **Key Fields:**
+    - `name` (text, required) - Region name (e.g., "North America")
+    - `currencyCode" (text, required)
+    - `taxRate" (float) - Default tax rate
+    - `taxCode" (text) - Tax jurisdiction code
+    - `giftCardsTaxable" (boolean)
+    - `automaticTaxes" (boolean)
+
+    **Relationships:**
+    - `currency` → Currency
+    - `countries` → Country (many-to-many)
+    - `paymentProviders" → PaymentProvider (many-to-many)
+    - `fulfillmentProviders" → FulfillmentProvider (many-to-many)
+    - `taxRates" → TaxRate (one-to-many)
+  </Accordion>
+
+  <Accordion title="Country" icon="flag">
+    Supported countries.
+
+    **Key Fields:**
+    - `iso2` (text, unique) - ISO 3166-1 alpha-2 code
+    - `iso3` (text, unique) - ISO 3166-1 alpha-3 code
+    - `numCode" (integer) - ISO numeric code
+    - `name" (text, required) - Country name
+    - `displayName" (text, required) - Localized display name
+
+    **Relationships:**
+    - `regions` → Region (many-to-many)
+  </Accordion>
+
+  <Accordion title="Currency" icon="coins">
+    Multi-currency support.
+
+    **Key Fields:**
+    - `code` (text, unique) - ISO 4217 code (USD, EUR, etc.)
+    - `symbol" (text) - Currency symbol ($, €, etc.)
+    - `symbolNative" (text) - Native symbol
+    - `name" (text) - Currency name
+    - `noDivisionCurrency" (boolean) - No decimal places (JPY, KRW)
+
+    **Relationships:**
+    - `regions` → Region (one-to-many)
+    - `moneyAmounts" → MoneyAmount (one-to-many)
+  </Accordion>
+</AccordionGroup>
+
+## Authentication & Authorization Models
+
+<AccordionGroup>
+  <Accordion title="Role" icon="user-shield">
+    Role-based access control.
+
+    **Key Fields:**
+    All permission fields (boolean):
+    - `canAccessDashboard`
+    - `canManageProducts`
+    - `canManageOrders`
+    - `canManageUsers`
+    - `canManagePayments`
+    - ... and 20+ more permissions
+
+    **Relationships:**
+    - `assignedTo` → User (one-to-many)
+  </Accordion>
+
+  <Accordion title="ApiKey" icon="key">
+    API keys for programmatic access.
+
+    **Key Fields:**
+    - `name` (text, required) - Descriptive name
+    - `tokenSecret" (password, required) - Hashed token
+    - `tokenPreview" (text) - First/last chars for display
+    - `scopes" (json) - Array of permission scopes
+    - `status" (enum) - active | inactive | revoked
+    - `expiresAt" (timestamp)
+    - `lastUsedAt" (timestamp)
+    - `usageCount" (json) - Total and daily usage stats
+    - `restrictedToIPs" (json) - IP whitelist
+
+    **Relationships:**
+    - `user` → User
+
+    **Available Scopes:**
+    - `read_products`, `write_products`
+    - `read_orders`, `write_orders`
+    - `read_customers`, `write_customers`
+    - `read_fulfillments`, `write_fulfillments`
+    - ... and more (see features/keystone/models/ApiKey.ts:15)
+  </Accordion>
+
+  <Accordion title="OAuthApp" icon="puzzle-piece">
+    Third-party app integrations.
+
+    **Key Fields:**
+    - `name` (text, required)
+    - `clientId" (text, unique) - OAuth client ID
+    - `clientSecret" (password) - OAuth secret
+    - `redirectUris" (json) - Allowed redirect URIs
+    - `scopes" (json) - Allowed scopes
+    - `status" (enum) - active | inactive | suspended
+
+    **Relationships:**
+    - `tokens` → OAuthToken (one-to-many)
+  </Accordion>
+
+  <Accordion title="OAuthToken" icon="ticket">
+    OAuth access and refresh tokens.
+
+    **Key Fields:**
+    - `tokenType` (enum) - authorization_code | access_token | refresh_token
+    - `token" (text, unique)
+    - `clientId" (text)
+    - `scopes" (json)
+    - `expiresAt" (timestamp)
+    - `isRevoked" (enum) - false | true
+
+    **Relationships:**
+    - `user` → User
+  </Accordion>
+</AccordionGroup>
+
+## Business Account Models
+
+<AccordionGroup>
+  <Accordion title="Account" icon="briefcase">
+    Business accounts for B2B commerce.
+
+    **Key Fields:**
+    - `accountType" (enum) - business | personal
+    - `status" (enum) - active | inactive | suspended
+    - `creditLimit" (integer) - Maximum credit allowed
+    - `availableCredit" (integer) - Remaining credit
+    - `paymentTerms" (text) - Net 30, Net 60, etc.
+
+    **Relationships:**
+    - `user` → User
+    - `orders" → Order (one-to-many)
+    - `invoices" → Invoice (one-to-many)
+  </Accordion>
+
+  <Accordion title="Invoice" icon="file-invoice-dollar">
+    Invoices for business accounts.
+
+    **Key Fields:**
+    - `invoiceNumber" (text, unique)
+    - `status" (enum) - draft | sent | paid | overdue | canceled
+    - `subtotal" (integer)
+    - `total" (integer)
+    - `amountPaid" (integer)
+    - `dueDate" (timestamp)
+
+    **Relationships:**
+    - `account` → Account
+    - `user" → User
+    - `lineItems" → InvoiceLineItem (one-to-many)
+  </Accordion>
+</AccordionGroup>
+
+## Webhook & Event Models
+
+<AccordionGroup>
+  <Accordion title="WebhookEndpoint" icon="webhook">
+    Webhook endpoint configuration.
+
+    **Key Fields:**
+    - `url` (text, required) - Webhook URL
+    - `events" (json) - Array of subscribed events
+    - `isActive" (boolean)
+    - `secret" (text) - Signature secret
+
+    **Relationships:**
+    - `webhookEvents` → WebhookEvent (one-to-many)
+  </Accordion>
+
+  <Accordion title="WebhookEvent" icon="bell">
+    Webhook delivery log.
+
+    **Key Fields:**
+    - `event` (text) - Event type
+    - `payload" (json) - Event data
+    - `status" (enum) - pending | sent | failed
+    - `attempts" (integer)
+    - `response" (json) - Response from endpoint
+
+    **Relationships:**
+    - `webhookEndpoint` → WebhookEndpoint
+  </Accordion>
+
+  <Accordion title="OrderEvent" icon="clock-rotate-left">
+    Order activity timeline.
+
+    **Key Fields:**
+    - `type` (text) - Event type (STATUS_CHANGE, PAYMENT_CAPTURED, etc.)
+    - `data" (json) - Event details
+
+    **Relationships:**
+    - `order` → Order
+    - `user" → User - Who triggered the event
+
+    **Common Event Types:**
+    - `STATUS_CHANGE` - Order status updated
+    - `PAYMENT_CAPTURED` - Payment processed
+    - `TRACKING_NUMBER_ADDED` - Shipping label created
+    - `RETURN_REQUESTED` - Return initiated
+    - `REFUND_PROCESSED` - Refund completed
+  </Accordion>
+</AccordionGroup>
+
+## Complete Model List
+
+All 88 models exported from `features/keystone/models/index.ts`:
+
+<Accordion title="View All 88 Models">
+  **Product Domain (11 models)**
+  - Product
+  - ProductVariant  
+  - ProductImage
+  - ProductCollection
+  - ProductCategory
+  - ProductOption
+  - ProductOptionValue
+  - ProductTag
+  - ProductType
+  - MoneyAmount
+  - PriceList
+
+  **Order Domain (12 models)**
+  - Order
+  - OrderLineItem
+  - OrderMoneyAmount
+  - OrderEvent
+  - Cart
+  - LineItem
+  - LineItemAdjustment
+  - LineItemTaxLine
+  - DraftOrder
+  - Swap
+  - IdempotencyKey
+  - Note
+
+  **Customer Domain (6 models)**
+  - User
+  - UserField
+  - Address
+  - CustomerGroup
+  - Team
+  - Invite
+
+  **Payment Domain (9 models)**
+  - Payment
+  - PaymentProvider
+  - PaymentSession
+  - PaymentCollection
+  - Capture
+  - Refund
+  - Account
+  - AccountLineItem
+  - Invoice
+  - InvoiceLineItem
+  - BusinessAccountRequest
+
+  **Fulfillment Domain (11 models)**
+  - Fulfillment
+  - FulfillmentItem
+  - FulfillmentProvider
+  - ShippingMethod
+  - ShippingMethodTaxLine
+  - ShippingOption
+  - ShippingOptionRequirement
+  - ShippingProfile
+  - ShippingProvider
+  - ShippingLabel
+  - Location
+  - StockMovement
+  - Measurement
+
+  **Discount Domain (9 models)**
+  - Discount
+  - DiscountRule
+  - DiscountCondition
+  - GiftCard
+  - GiftCardTransaction
+  - ClaimOrder
+  - ClaimItem
+  - ClaimImage
+  - ClaimTag
+  - Return
+  - ReturnItem
+  - ReturnReason
+
+  **Regional Domain (6 models)**
+  - Region
+  - Country
+  - Currency
+  - TaxRate
+  - TaxProvider
+  - SalesChannel
+
+  **Integration Domain (11 models)**
+  - ApiKey
+  - OAuthApp
+  - OAuthToken
+  - WebhookEndpoint
+  - WebhookEvent
+  - NotificationProvider
+  - Notification
+  - BatchJob
+  - PriceRule
+  - PriceSet
+  - RuleType
+
+  **Configuration (2 models)**
+  - Store
+  - Role
+  - CustomShippingOption
+</Accordion>
+
+## Model Relationships Diagram
+
+```mermaid
+erDiagram
+    User ||--o{ Order : places
+    User ||--o{ Cart : has
+    User ||--o{ Address : has
+    User }o--|| Role : assigned
+    
+    Product ||--o{ ProductVariant : contains
+    Product }o--o{ ProductImage : displays
+    Product }o--o{ ProductCollection : in
+    ProductVariant ||--o{ MoneyAmount : priced
+    
+    Cart ||--o{ LineItem : contains
+    Cart }o--|| Region : ships-to
+    Cart ||--o| Order : becomes
+    
+    Order ||--o{ OrderLineItem : contains
+    Order ||--o{ Payment : paid-by
+    Order ||--o{ Fulfillment : fulfilled-by
+    Order }o--|| Address : ships-to
+    Order ||--o{ OrderEvent : tracked-by
+    
+    Payment }o--|| PaymentProvider : processed-by
+    Fulfillment ||--o{ ShippingLabel : has
+    
+    Region }o--o{ Country : covers
+    Region }o--|| Currency : uses
+```
+
+## Working with Models
+
+### Querying Models
+
+```graphql
+# Get product with relationships
+query GetProduct($id: ID!) {
+  product(where: { id: $id }) {
+    id
+    title
+    handle
+    status
+    productVariants {
+      id
+      title
+      sku
+      inventoryQuantity
+      moneyAmounts(where: { 
+        region: { id: { equals: "region_id" } } 
+      }) {
+        amount
+        currency { code }
+      }
+    }
+    productImages {
+      image { url }
+      altText
+    }
+  }
+}
+```
+
+### Creating Records
+
+```graphql
+mutation CreateProduct {
+  createProduct(
+    data: {
+      title: "New Product"
+      handle: "new-product"
+      status: "draft"
+      productVariants: {
+        create: [
+          {
+            title: "Default"
+            sku: "NEW-001"
+            inventoryQuantity: 100
+          }
+        ]
+      }
+    }
+  ) {
+    id
+    title
+  }
+}
+```
+
+### Using Virtual Fields
+
+```graphql
+query GetCart($id: ID!) {
+  cart(where: { id: $id }) {
+    id
+    subtotal        # Virtual field
+    discount        # Virtual field
+    shipping        # Virtual field
+    tax             # Virtual field
+    total           # Virtual field
+    checkoutStep    # Virtual field
+    lineItems {
+      id
+      title
+      quantity
+    }
+  }
+}
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Architecture" icon="diagram-project" href="/core-concepts/architecture">
+    Learn about the overall system architecture
+  </Card>
+  
+  <Card title="Authentication" icon="lock" href="/core-concepts/authentication">
+    Understand auth models and security
+  </Card>
+  
+  <Card title="GraphQL API" icon="code" href="/api/overview">
+    Explore the complete API reference
+  </Card>
+  
+  <Card title="Custom Mutations" icon="wand-magic-sparkles" href="/api/overview">
+    Build custom business logic
+  </Card>
+</CardGroup>

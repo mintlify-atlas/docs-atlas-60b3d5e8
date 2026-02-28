@@ -1,0 +1,650 @@
+---
+title: 'Order Mutations'
+description: 'Create, update, and manage orders through the GraphQL API'
+---
+
+## Overview
+
+Order mutations handle the complete order lifecycle from creation through fulfillment, including status updates, fulfillment operations, and order management.
+
+## Create Order (Complete Cart)
+
+Orders are created by completing a cart. This process validates inventory, captures payment, and creates the order record.
+
+```graphql
+mutation CompleteActiveCart($cartId: ID!, $paymentSessionId: ID) {
+  completeActiveCart(cartId: $cartId, paymentSessionId: $paymentSessionId)
+}
+```
+
+### Variables
+
+```json
+{
+  "cartId": "cl9x8z7y3000009l4h5z6b1c2",
+  "paymentSessionId": "cl9x8z7y3000009l4h5z6b1c3"
+}
+```
+
+### Response
+
+Returns the created order ID upon success.
+
+<Info>
+  The `completeActiveCart` mutation handles two flows:
+  1. **Paid orders**: With `paymentSessionId` - captures payment and creates order
+  2. **Account orders**: Without `paymentSessionId` - creates order on business account credit
+</Info>
+
+### Order Creation Process
+
+<Steps>
+  <Step title="Validate Cart">
+    Ensures cart has all required data: line items, shipping address, region, and payment (if required)
+  </Step>
+  
+  <Step title="Process Payment">
+    Captures payment through selected provider (Stripe, PayPal, or manual) or validates account credit
+  </Step>
+  
+  <Step title="Create Order Records">
+    Creates order with snapshots of:
+    - Line items with current product/variant data
+    - Money amounts with pricing details
+    - Addresses, shipping methods, and discounts
+  </Step>
+  
+  <Step title="Update Inventory">
+    (If inventory tracking enabled) Decrements available quantity
+  </Step>
+  
+  <Step title="Send Confirmation">
+    Sends order confirmation email to customer (unless `noNotification` flag set)
+  </Step>
+  
+  <Step title="Create Event">
+    Logs `ORDER_PLACED` event in order timeline
+  </Step>
+</Steps>
+
+## Update Order Status
+
+Change the status of an existing order.
+
+```graphql
+mutation UpdateOrderStatus($id: ID!, $status: OrderStatusType!) {
+  updateOrder(where: { id: $id }, data: { status: $status }) {
+    id
+    status
+    updatedAt
+  }
+}
+```
+
+### Variables
+
+```json
+{
+  "id": "cl9x8z7y3000009l4h5z6b1c2",
+  "status": "completed"
+}
+```
+
+### Status Values
+
+<ResponseField name="Status Types">
+  <Expandable title="Order Status">
+    <ResponseField name="pending" type="enum">
+      Order placed, awaiting fulfillment
+    </ResponseField>
+    
+    <ResponseField name="completed" type="enum">
+      Order fulfilled and completed
+    </ResponseField>
+    
+    <ResponseField name="requires_action" type="enum">
+      Order needs attention (payment issue, inventory problem, etc.)
+    </ResponseField>
+    
+    <ResponseField name="canceled" type="enum">
+      Order canceled by customer or admin
+    </ResponseField>
+    
+    <ResponseField name="archived" type="enum">
+      Order archived for record keeping
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<Warning>
+  Status changes automatically create `STATUS_CHANGE` events in the order timeline with previous and new status values.
+</Warning>
+
+## Update Order
+
+Update various order fields.
+
+```graphql
+mutation UpdateOrder($id: ID!, $data: OrderUpdateInput!) {
+  updateOrder(where: { id: $id }, data: $data) {
+    id
+    status
+    note
+    updatedAt
+  }
+}
+```
+
+### Variables
+
+```json
+{
+  "id": "cl9x8z7y3000009l4h5z6b1c2",
+  "data": {
+    "note": "Customer requested expedited shipping",
+    "status": "requires_action"
+  }
+}
+```
+
+## Cancel Order
+
+Cancel an order and set the cancellation timestamp.
+
+```graphql
+mutation CancelOrder($id: ID!) {
+  updateOrder(
+    where: { id: $id }
+    data: { 
+      status: "canceled"
+      canceledAt: "2024-01-15T10:30:00Z"
+    }
+  ) {
+    id
+    status
+    canceledAt
+  }
+}
+```
+
+## Create Fulfillment
+
+Fulfill all or part of an order by creating a fulfillment record.
+
+```graphql
+mutation CreateFulfillment($data: FulfillmentCreateInput!) {
+  createFulfillment(data: $data) {
+    id
+    createdAt
+    fulfillmentItems {
+      id
+      quantity
+      lineItem {
+        id
+        title
+        sku
+      }
+    }
+    shippingLabels {
+      id
+      trackingNumber
+      trackingUrl
+      carrier
+      labelUrl
+    }
+  }
+}
+```
+
+### Variables - Manual Fulfillment
+
+```json
+{
+  "data": {
+    "order": { "connect": { "id": "cl9x8z7y3000009l4h5z6b1c2" } },
+    "fulfillmentProvider": { "connect": { "id": "cl9xabcdef000009l4xyz123" } },
+    "fulfillmentItems": {
+      "create": [
+        {
+          "lineItem": { "connect": { "id": "cl9x8z7y3000109l4h5z6b1c4" } },
+          "quantity": 2
+        }
+      ]
+    },
+    "shippingLabels": {
+      "create": [
+        {
+          "carrier": "UPS",
+          "trackingNumber": "1Z999AA10123456784",
+          "trackingUrl": "https://www.ups.com/track?tracknum=1Z999AA10123456784",
+          "status": "purchased"
+        }
+      ]
+    },
+    "noNotification": false
+  }
+}
+```
+
+<Info>
+  Fulfillments automatically:
+  - Validate that quantities don't exceed unfulfilled amounts
+  - Create `TRACKING_NUMBER_ADDED` events when shipping labels are added
+  - Send fulfillment emails to customers (unless `noNotification: true`)
+  - Call order webhooks if configured
+</Info>
+
+## Create Provider Shipping Label
+
+Purchase a shipping label through a shipping provider (Shippo, ShipEngine).
+
+```graphql
+mutation CreateProviderShippingLabel(
+  $orderId: ID!
+  $providerId: ID!
+  $rateId: String!
+  $dimensions: DimensionsInput
+  $lineItems: [LineItemInput!]
+) {
+  createProviderShippingLabel(
+    orderId: $orderId
+    providerId: $providerId
+    rateId: $rateId
+    dimensions: $dimensions
+    lineItems: $lineItems
+  ) {
+    id
+    status
+    trackingNumber
+    trackingUrl
+    labelUrl
+    carrier
+    data
+  }
+}
+```
+
+### Variables
+
+```json
+{
+  "orderId": "cl9x8z7y3000009l4h5z6b1c2",
+  "providerId": "cl9xshippo000009l4xyz123",
+  "rateId": "rate_abc123def456",
+  "dimensions": {
+    "length": 12,
+    "width": 8,
+    "height": 6,
+    "weight": 2.5,
+    "unit": "in",
+    "weightUnit": "lb"
+  },
+  "lineItems": [
+    {
+      "lineItemId": "cl9x8z7y3000109l4h5z6b1c4",
+      "quantity": 1
+    }
+  ]
+}
+```
+
+### Process Flow
+
+<Steps>
+  <Step title="Get Shipping Rates">
+    First call `getRatesForOrder` to get available rates from the provider
+  </Step>
+  
+  <Step title="Select Rate">
+    Choose desired rate based on carrier, service level, and price
+  </Step>
+  
+  <Step title="Purchase Label">
+    Call `createProviderShippingLabel` with the rate ID to purchase
+  </Step>
+  
+  <Step title="Create Fulfillment">
+    Label purchase automatically creates a fulfillment with the shipping label
+  </Step>
+  
+  <Step title="Send Notification">
+    Customer receives fulfillment email with tracking information
+  </Step>
+</Steps>
+
+## Get Shipping Rates
+
+Retrieve available shipping rates for an order.
+
+```graphql
+mutation GetRatesForOrder(
+  $orderId: ID!
+  $providerId: ID!
+  $dimensions: DimensionsInput!
+) {
+  getRatesForOrder(
+    orderId: $orderId
+    providerId: $providerId
+    dimensions: $dimensions
+  )
+}
+```
+
+### Variables
+
+```json
+{
+  "orderId": "cl9x8z7y3000009l4h5z6b1c2",
+  "providerId": "cl9xshippo000009l4xyz123",
+  "dimensions": {
+    "length": 12,
+    "width": 8,
+    "height": 6,
+    "weight": 2.5,
+    "unit": "in",
+    "weightUnit": "lb"
+  }
+}
+```
+
+### Response
+
+```json
+{
+  "data": {
+    "getRatesForOrder": [
+      {
+        "rateId": "rate_abc123",
+        "carrier": "USPS",
+        "serviceLevelName": "Priority Mail",
+        "amount": 7.50,
+        "currency": "USD",
+        "estimatedDays": 2,
+        "zone": "4"
+      },
+      {
+        "rateId": "rate_def456",
+        "carrier": "UPS",
+        "serviceLevelName": "Ground",
+        "amount": 12.35,
+        "currency": "USD",
+        "estimatedDays": 3,
+        "zone": "4"
+      }
+    ]
+  }
+}
+```
+
+## Cancel Fulfillment
+
+Cancel a fulfillment (e.g., if shipment was not actually sent).
+
+```graphql
+mutation CancelFulfillment($id: ID!) {
+  updateFulfillment(
+    where: { id: $id }
+    data: { canceledAt: "2024-01-15T10:30:00Z" }
+  ) {
+    id
+    canceledAt
+  }
+}
+```
+
+<Warning>
+  Canceling a fulfillment makes the line items available for fulfillment again. This does not cancel the shipping label with the carrier.
+</Warning>
+
+## Cancel Shipping Label
+
+Cancel and potentially refund a shipping label with the carrier.
+
+```graphql
+mutation CancelShippingLabel($labelId: ID!) {
+  cancelShippingLabel(labelId: $labelId) {
+    id
+    status
+    refundStatus
+    refundAmount
+  }
+}
+```
+
+## Add Order Note
+
+Add an internal note to an order.
+
+```graphql
+mutation AddOrderNote($id: ID!, $note: String!) {
+  updateOrder(
+    where: { id: $id }
+    data: { note: $note }
+  ) {
+    id
+    note
+    events {
+      id
+      type
+      data
+      time
+    }
+  }
+}
+```
+
+## Order Lifecycle States
+
+Orders progress through various states during their lifecycle:
+
+### Order Status Flow
+
+```mermaid
+graph LR
+    A[pending] --> B[completed]
+    A --> C[requires_action]
+    A --> D[canceled]
+    C --> B
+    C --> D
+    B --> E[archived]
+    D --> E
+```
+
+### Fulfillment Status Flow
+
+<ResponseField name="Fulfillment States">
+  <Expandable title="Status Transitions">
+    <ResponseField name="not_fulfilled">
+      No items have been fulfilled yet
+    </ResponseField>
+    
+    <ResponseField name="partially_fulfilled">
+      Some but not all items have been fulfilled
+    </ResponseField>
+    
+    <ResponseField name="fulfilled">
+      All items have fulfillment records
+    </ResponseField>
+    
+    <ResponseField name="not_shipped">
+      No shipping labels created
+    </ResponseField>
+    
+    <ResponseField name="partially_shipped">
+      Some items have shipping labels
+    </ResponseField>
+    
+    <ResponseField name="shipped">
+      All items have shipping labels with tracking
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Payment Status Flow
+
+<ResponseField name="Payment States">
+  <Expandable title="Status Transitions">
+    <ResponseField name="pending">
+      Payment initiated but not captured
+    </ResponseField>
+    
+    <ResponseField name="authorized">
+      Payment authorized, awaiting capture
+    </ResponseField>
+    
+    <ResponseField name="captured">
+      Payment successfully captured
+    </ResponseField>
+    
+    <ResponseField name="failed">
+      Payment attempt failed
+    </ResponseField>
+    
+    <ResponseField name="canceled">
+      Payment canceled before capture
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Payment Operations
+
+Payment mutations are typically handled during cart completion, but can be managed separately:
+
+```graphql
+mutation CapturePayment($paymentId: ID!) {
+  updatePayment(
+    where: { id: $paymentId }
+    data: { status: "captured", capturedAt: "2024-01-15T10:30:00Z" }
+  ) {
+    id
+    status
+    amount
+    capturedAt
+  }
+}
+```
+
+<Note>
+  Payment capture automatically:
+  - Updates order payment status
+  - Creates a `Capture` record for accounting
+  - Logs a `PAYMENT_CAPTURED` event
+  - Updates order status if needed
+</Note>
+
+## Refund Order
+
+Issue a refund for all or part of an order.
+
+```graphql
+mutation CreateRefund($data: RefundCreateInput!) {
+  createRefund(data: $data) {
+    id
+    amount
+    reason
+    note
+    payment {
+      id
+      amountRefunded
+    }
+  }
+}
+```
+
+### Variables
+
+```json
+{
+  "data": {
+    "amount": 2500,
+    "reason": "customer_request",
+    "note": "Customer not satisfied with product quality",
+    "payment": { "connect": { "id": "cl9xpay000009l4xyz123" } },
+    "order": { "connect": { "id": "cl9x8z7y3000009l4h5z6b1c2" } }
+  }
+}
+```
+
+## Validation Rules
+
+<ResponseField name="Order Validation">
+  <Expandable title="Business Rules">
+    <ResponseField name="Cart Completion">
+      - Cart must have at least one line item
+      - Shipping address must be valid
+      - Payment required unless account order
+      - Region must support shipping address country
+    </ResponseField>
+    
+    <ResponseField name="Fulfillment Creation">
+      - Cannot fulfill more items than ordered
+      - Cannot fulfill more than remaining unfulfilled quantity
+      - Must provide at least one fulfillment item
+      - Fulfillment provider must be active
+    </ResponseField>
+    
+    <ResponseField name="Status Changes">
+      - Cannot change status of canceled order
+      - Completing order requires all items fulfilled
+      - Canceling order with fulfillments requires confirmation
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Error Handling
+
+Common error scenarios:
+
+```json
+{
+  "errors": [
+    {
+      "message": "Cart not found",
+      "extensions": {
+        "code": "NOT_FOUND"
+      }
+    }
+  ]
+}
+```
+
+<ResponseField name="Error Codes">
+  - `NOT_FOUND`: Order, cart, or related entity not found
+  - `VALIDATION_ERROR`: Data validation failed
+  - `PAYMENT_FAILED`: Payment capture unsuccessful
+  - `INSUFFICIENT_INVENTORY`: Not enough stock available
+  - `INSUFFICIENT_CREDIT`: Account credit limit exceeded
+  - `INVALID_STATE`: Operation not valid for current order state
+</ResponseField>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Order Creation">
+    - Always validate cart before attempting completion
+    - Handle payment failures gracefully with retry logic
+    - Provide clear error messages to customers
+    - Log all order creation attempts for debugging
+  </Accordion>
+  
+  <Accordion title="Fulfillment">
+    - Validate inventory before creating fulfillments
+    - Use provider shipping labels for automated tracking
+    - Send fulfillment notifications to keep customers informed
+    - Double-check quantities to avoid over-fulfillment
+  </Accordion>
+  
+  <Accordion title="Status Management">
+    - Only change status when business logic requires it
+    - Use `requires_action` for orders needing attention
+    - Archive old completed/canceled orders periodically
+    - Monitor orders stuck in pending status
+  </Accordion>
+  
+  <Accordion title="Events and Auditing">
+    - Review order events for troubleshooting
+    - Events are automatically created for key actions
+    - Use events to track fulfillment and payment timeline
+    - Custom events can be added for special workflows
+  </Accordion>
+</AccordionGroup>

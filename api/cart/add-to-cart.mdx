@@ -1,0 +1,317 @@
+---
+title: 'Add to Cart'
+description: 'Add product variants to a shopping cart'
+---
+
+## Overview
+
+The `updateActiveCart` mutation with line items allows you to add product variants to an existing cart. This is the second step in the checkout flow after creating a cart.
+
+## GraphQL Mutation
+
+```graphql
+mutation UpdateActiveCart($cartId: ID!, $data: CartUpdateInput!) {
+  updateActiveCart(cartId: $cartId, data: $data) {
+    id
+    lineItems {
+      id
+      quantity
+      title
+      unitPrice
+      total
+      productVariant {
+        id
+        title
+        sku
+        product {
+          id
+          title
+          thumbnail
+        }
+      }
+    }
+    subtotal
+    total
+  }
+}
+```
+
+## Parameters
+
+<ParamField path="cartId" type="string" required>
+  The ID of the cart to add items to
+</ParamField>
+
+<ParamField body="data" type="CartUpdateInput" required>
+  The cart update data
+  
+  <Expandable title="CartUpdateInput">
+    <ParamField body="lineItems" type="LineItemRelateInput" required>
+      Line items to add to the cart
+      
+      <Expandable title="LineItemRelateInput">
+        <ParamField body="create" type="array">
+          Array of line items to create
+          
+          <Expandable title="LineItemCreateInput[]">
+            <ParamField body="productVariant" type="object" required>
+              <ParamField body="connect" type="object" required>
+                <ParamField body="id" type="string" required>
+                  The ID of the product variant to add
+                </ParamField>
+              </ParamField>
+            </ParamField>
+            
+            <ParamField body="quantity" type="integer" required>
+              Quantity of this variant to add (must be positive)
+            </ParamField>
+            
+            <ParamField body="metadata" type="object">
+              Optional metadata for the line item (e.g., customization options)
+            </ParamField>
+          </Expandable>
+        </ParamField>
+      </Expandable>
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">
+  Cart identifier
+</ResponseField>
+
+<ResponseField name="lineItems" type="array">
+  Updated array of line items in the cart
+  
+  <Expandable title="LineItem[]">
+    <ResponseField name="id" type="string">
+      Line item identifier
+    </ResponseField>
+    
+    <ResponseField name="quantity" type="integer">
+      Quantity of this item
+    </ResponseField>
+    
+    <ResponseField name="title" type="string">
+      Product variant title
+    </ResponseField>
+    
+    <ResponseField name="unitPrice" type="string">
+      Formatted unit price (e.g., "$29.99")
+    </ResponseField>
+    
+    <ResponseField name="total" type="string">
+      Formatted total price for this line item (unitPrice × quantity)
+    </ResponseField>
+    
+    <ResponseField name="productVariant" type="object">
+      Product variant details
+      
+      <Expandable title="ProductVariant">
+        <ResponseField name="id" type="string">
+          Variant identifier
+        </ResponseField>
+        
+        <ResponseField name="title" type="string">
+          Variant title (e.g., "Black / Large")
+        </ResponseField>
+        
+        <ResponseField name="sku" type="string">
+          Stock keeping unit code
+        </ResponseField>
+        
+        <ResponseField name="product" type="object">
+          <ResponseField name="id" type="string">
+            Product identifier
+          </ResponseField>
+          
+          <ResponseField name="title" type="string">
+            Product title
+          </ResponseField>
+          
+          <ResponseField name="thumbnail" type="string">
+            Product thumbnail image URL
+          </ResponseField>
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="subtotal" type="string">
+  Formatted cart subtotal (sum of all line items before tax and shipping)
+</ResponseField>
+
+<ResponseField name="total" type="string">
+  Formatted cart total (subtotal + shipping + tax - discounts)
+</ResponseField>
+
+## Example Request
+
+### Add Single Item
+
+```javascript
+const { updateActiveCart } = await openfrontClient.request(
+  gql`
+    mutation UpdateActiveCart($cartId: ID!, $data: CartUpdateInput!) {
+      updateActiveCart(cartId: $cartId, data: $data) {
+        id
+        lineItems {
+          id
+          quantity
+          title
+          unitPrice
+        }
+        subtotal
+        total
+      }
+    }
+  `,
+  {
+    cartId: "clx123abc456",
+    data: {
+      lineItems: {
+        create: [
+          {
+            productVariant: { 
+              connect: { id: "clx789xyz012" } 
+            },
+            quantity: 1
+          }
+        ]
+      }
+    }
+  }
+);
+```
+
+### Add Multiple Items
+
+```javascript
+const { updateActiveCart } = await openfrontClient.request(
+  gql`
+    mutation UpdateActiveCart($cartId: ID!, $data: CartUpdateInput!) {
+      updateActiveCart(cartId: $cartId, data: $data) {
+        id
+        lineItems {
+          id
+          quantity
+        }
+      }
+    }
+  `,
+  {
+    cartId: "clx123abc456",
+    data: {
+      lineItems: {
+        create: [
+          {
+            productVariant: { connect: { id: "clx789xyz012" } },
+            quantity: 2
+          },
+          {
+            productVariant: { connect: { id: "clx789xyz013" } },
+            quantity: 1
+          }
+        ]
+      }
+    }
+  }
+);
+```
+
+### Add Item with Metadata
+
+```javascript
+const { updateActiveCart } = await openfrontClient.request(
+  gql`
+    mutation UpdateActiveCart($cartId: ID!, $data: CartUpdateInput!) {
+      updateActiveCart(cartId: $cartId, data: $data) {
+        id
+        lineItems {
+          id
+          metadata
+        }
+      }
+    }
+  `,
+  {
+    cartId: "clx123abc456",
+    data: {
+      lineItems: {
+        create: [
+          {
+            productVariant: { connect: { id: "clx789xyz012" } },
+            quantity: 1,
+            metadata: {
+              engraving: "John Doe",
+              giftWrap: true
+            }
+          }
+        ]
+      }
+    }
+  }
+);
+```
+
+## Behavior
+
+### Price Calculation
+
+When items are added to the cart:
+1. The system finds the price for the product variant in the cart's region
+2. Applies any active discounts that match discount conditions
+3. Calculates line item totals
+4. Updates cart subtotal and total with tax and shipping
+
+### Inventory Validation
+
+The system validates:
+- Product variant exists and is active
+- Sufficient inventory is available (if inventory tracking is enabled)
+- Variant is available in the cart's region
+
+### Duplicate Items
+
+If you add a product variant that already exists in the cart, a new line item is created. To increase quantity of an existing item, use the `update` operation instead:
+
+```javascript
+data: {
+  lineItems: {
+    update: [
+      {
+        where: { id: "existingLineItemId" },
+        data: { quantity: 3 }
+      }
+    ]
+  }
+}
+```
+
+## Automatic Calculations
+
+Adding items triggers automatic recalculation of:
+- Line item totals
+- Cart subtotal
+- Discount amounts (if applicable)
+- Tax amount based on region tax rate
+- Cart total
+
+## Next Steps
+
+After adding items to the cart:
+1. Set or update shipping/billing addresses
+2. Apply discount codes (optional)
+3. Select shipping method
+4. Create payment sessions
+5. [Complete the cart](/api/cart/complete-cart) to create an order
+
+## Related
+
+- [Create Cart](/api/cart/create-cart) - Initialize a new cart
+- [Complete Cart](/api/cart/complete-cart) - Convert cart to order
+- [Update Line Item Quantity](#) - Modify existing line items
+- [Remove Line Item](#) - Remove items from cart

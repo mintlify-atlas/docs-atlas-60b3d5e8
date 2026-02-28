@@ -1,0 +1,451 @@
+---
+title: Customer Management
+description: Manage customer accounts, track order history, and build relationships
+---
+
+The Customer Management system provides tools for managing customer accounts, viewing order history, tracking customer behavior, and building lasting relationships with your shoppers.
+
+## Customer List Overview
+
+The customer list displays all customer accounts:
+
+- **Customer Name**: Full name from account or orders
+- **Email Address**: Primary contact email
+- **Account Status**: Whether customer has created an account
+- **Order Count**: Total orders placed
+- **Total Spent**: Lifetime customer value
+- **Join Date**: When customer account was created
+- **Last Order**: Date of most recent order
+
+### Customer Filtering
+
+<CardGroup cols={2}>
+  <Card title="With Account" icon="user-check">
+    Customers who have registered accounts and can log in
+  </Card>
+  <Card title="Without Account" icon="user">
+    Guest customers who ordered without creating an account
+  </Card>
+  <Card title="All Customers" icon="users">
+    Complete list of all customers regardless of account status
+  </Card>
+</CardGroup>
+
+## Customer Profile
+
+### Basic Information
+
+**Personal Details**:
+- First and last name
+- Email address
+- Phone number
+- Account creation date
+- Last login date
+
+**Account Status**:
+- Active account with login credentials
+- Guest customer without account
+- Account role and permissions
+
+### Contact Information
+
+Manage multiple addresses per customer:
+
+**Saved Addresses**:
+- Billing addresses
+- Shipping addresses
+- Default address preferences
+- Address verification status
+
+**Address Fields**:
+```typescript
+{
+  firstName: "John",
+  lastName: "Smith",
+  company: "Acme Corp",
+  address1: "123 Main Street",
+  address2: "Suite 456",
+  city: "San Francisco",
+  province: "CA",
+  postalCode: "94102",
+  country: "United States",
+  phone: "+1 (555) 123-4567"
+}
+```
+
+## Order History
+
+### Customer Orders
+
+View complete order history for each customer:
+
+**Order Details**:
+- Order number and date
+- Order status
+- Items purchased
+- Order total
+- Payment method
+- Shipping address
+- Fulfillment status
+
+**Order Timeline**:
+- All orders sorted by date
+- Quick filters by status
+- Total orders count
+- Average order value
+- Last order date
+
+### Purchase Behavior
+
+Analyze customer shopping patterns:
+
+**Metrics**:
+- Total orders placed
+- Total amount spent
+- Average order value
+- Frequency of purchases
+- Last purchase date
+- Favorite products
+- Preferred categories
+
+**Segmentation Data**:
+```typescript
+{
+  totalOrders: 12,
+  totalSpent: 1248.99,
+  averageOrderValue: 104.08,
+  daysSinceLastOrder: 45,
+  orderFrequency: "Monthly",
+  lifetimeValue: "High",
+  customerSegment: "VIP"
+}
+```
+
+## Creating Customer Accounts
+
+<Steps>
+  <Step title="Open Customer Creation">
+    Click "Create Customer" button in the customer list.
+  </Step>
+  <Step title="Enter Customer Details">
+    Fill in first name, last name, and email address.
+  </Step>
+  <Step title="Set Account Status">
+    Choose whether to create a login account or guest profile.
+  </Step>
+  <Step title="Add Contact Information">
+    Optionally add phone number and addresses.
+  </Step>
+  <Step title="Assign Customer Groups">
+    Add customer to relevant segments (wholesale, VIP, etc.).
+  </Step>
+  <Step title="Send Welcome Email">
+    Optionally send account creation notification.
+  </Step>
+  <Step title="Create Customer">
+    Save the new customer profile.
+  </Step>
+</Steps>
+
+## Customer Groups
+
+Organize customers into segments for targeted marketing and pricing:
+
+### Group Types
+
+**Wholesale Customers**:
+- Special pricing tiers
+- Bulk order discounts
+- Extended payment terms
+- Dedicated support
+
+**VIP/Loyalty Members**:
+- Exclusive discounts
+- Early access to products
+- Free shipping benefits
+- Priority customer service
+
+**Corporate Accounts**:
+- Purchase order billing
+- Multiple users per account
+- Custom approval workflows
+- Volume pricing
+
+**Regional Segments**:
+- Location-based grouping
+- Regional pricing
+- Localized promotions
+- Timezone-appropriate communications
+
+### Group Benefits
+
+<CardGroup cols={2}>
+  <Card title="Custom Pricing" icon="dollar-sign">
+    Set special prices for group members across all products
+  </Card>
+  <Card title="Exclusive Discounts" icon="tag">
+    Create discounts only available to specific groups
+  </Card>
+  <Card title="Targeted Marketing" icon="bullhorn">
+    Send campaigns to specific customer segments
+  </Card>
+  <Card title="Special Access" icon="key">
+    Grant access to exclusive products or early launches
+  </Card>
+</CardGroup>
+
+## Customer Communication
+
+### Communication History
+
+Track all interactions with customers:
+
+- **Order Notifications**: Confirmations, shipping updates
+- **Marketing Emails**: Campaigns and promotions
+- **Support Tickets**: Customer service interactions
+- **Account Updates**: Password resets, profile changes
+- **Custom Notes**: Internal team communications
+
+### Internal Notes
+
+Add private notes about customers:
+
+<Steps>
+  <Step title="Open Customer Profile">
+    Navigate to the specific customer.
+  </Step>
+  <Step title="Add Note">
+    Click "Add Note" in the notes section.
+  </Step>
+  <Step title="Enter Information">
+    Document important details, preferences, or issues.
+  </Step>
+  <Step title="Save Note">
+    Notes are visible only to admin users.
+  </Step>
+</Steps>
+
+**Note Examples**:
+- "Prefers FedEx for faster delivery"
+- "Called about sizing on 2/15 - resolved"
+- "VIP customer - expedite all orders"
+- "Wholesale account approved by Sarah"
+
+## Customer Analytics
+
+### Lifetime Value Metrics
+
+Track customer value over time:
+
+**Key Metrics**:
+```typescript
+{
+  firstOrderDate: "2023-01-15",
+  lastOrderDate: "2024-02-20",
+  customerAge: 401, // days
+  totalOrders: 8,
+  totalRevenue: 892.50,
+  averageOrderValue: 111.56,
+  orderFrequency: 50, // days between orders
+  predictedLTV: 1500.00,
+  churnRisk: "Low"
+}
+```
+
+### Purchase Patterns
+
+**Product Preferences**:
+- Most purchased products
+- Favorite categories
+- Preferred brands
+- Price sensitivity
+
+**Shopping Behavior**:
+- Average cart size
+- Discount usage rate
+- Return frequency
+- Review participation
+- Referral activity
+
+### Engagement Metrics
+
+- Email open rates
+- Click-through rates
+- Site visit frequency
+- Time since last activity
+- Abandoned cart count
+
+## Customer Retention
+
+### Win-back Campaigns
+
+Re-engage inactive customers:
+
+<Steps>
+  <Step title="Identify Inactive Customers">
+    Filter customers by last order date (e.g., 90+ days).
+  </Step>
+  <Step title="Create Targeted Offer">
+    Design special discount or incentive.
+  </Step>
+  <Step title="Send Personalized Message">
+    Reference past purchases and preferences.
+  </Step>
+  <Step title="Track Response">
+    Monitor campaign effectiveness.
+  </Step>
+</Steps>
+
+### Loyalty Programs
+
+Reward repeat customers:
+
+**Program Features**:
+- Points for purchases
+- Referral bonuses
+- Birthday rewards
+- Exclusive access
+- Tiered benefits
+
+**Implementation**:
+```typescript
+{
+  pointsEarned: 1250,
+  pointsSpent: 500,
+  currentBalance: 750,
+  tier: "Gold",
+  nextTierThreshold: 2000,
+  lifetimePoints: 1250
+}
+```
+
+## Privacy & Data Management
+
+### GDPR Compliance
+
+Handle customer data responsibly:
+
+**Data Rights**:
+- Right to access: Export customer data
+- Right to erasure: Delete customer accounts
+- Right to rectification: Update incorrect data
+- Right to portability: Provide data in standard format
+
+**Data Retention**:
+- Active account data stored indefinitely
+- Order history retained per legal requirements
+- Marketing consent tracked and respected
+- Data deletion requests processed within 30 days
+
+### Data Export
+
+Export customer data for analysis:
+
+<Steps>
+  <Step title="Select Customers">
+    Use filters to identify customers to export.
+  </Step>
+  <Step title="Choose Export Format">
+    Select CSV, JSON, or Excel format.
+  </Step>
+  <Step title="Select Data Fields">
+    Choose which customer data to include.
+  </Step>
+  <Step title="Generate Export">
+    Download file with customer information.
+  </Step>
+</Steps>
+
+<Warning>
+Exported customer data contains sensitive information. Handle securely and in compliance with privacy regulations.
+</Warning>
+
+## Customer Support
+
+### Support Integration
+
+Connect customer profiles with support tools:
+
+- View open support tickets
+- Review past conversations
+- Track resolution times
+- Monitor satisfaction scores
+- Identify repeat issues
+
+### Quick Actions
+
+<CardGroup cols={2}>
+  <Card title="Process Refund" icon="dollar-sign">
+    Quickly issue refunds from customer profile
+  </Card>
+  <Card title="Create Order" icon="shopping-cart">
+    Place order on behalf of customer
+  </Card>
+  <Card title="Send Email" icon="mail">
+    Contact customer directly
+  </Card>
+  <Card title="View Analytics" icon="chart-line">
+    Analyze customer behavior and value
+  </Card>
+</CardGroup>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Data Quality">
+    - Keep customer information up to date
+    - Verify email addresses
+    - Validate phone numbers
+    - Deduplicate customer records
+    - Merge duplicate accounts promptly
+  </Accordion>
+  
+  <Accordion title="Segmentation">
+    - Create meaningful customer groups
+    - Update segments regularly
+    - Use multiple criteria for targeting
+    - Test segment effectiveness
+    - Refine based on campaign results
+  </Accordion>
+  
+  <Accordion title="Communication">
+    - Personalize all communications
+    - Respect communication preferences
+    - Honor unsubscribe requests immediately
+    - Maintain consistent tone and branding
+    - Track engagement metrics
+  </Accordion>
+  
+  <Accordion title="Privacy">
+    - Obtain explicit consent for marketing
+    - Protect sensitive customer data
+    - Provide easy data access
+    - Honor deletion requests promptly
+    - Comply with regional regulations
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+**Duplicate customer records**
+- Search for existing records before creating new
+- Merge duplicates using email as unique identifier
+- Set up email validation to prevent duplicates
+
+**Customer can't access account**
+- Verify email address is correct
+- Check account status is active
+- Send password reset link
+- Verify email isn't blocked
+
+**Order history missing**
+- Confirm orders are linked to correct customer
+- Check for multiple customer records
+- Verify guest orders are associated properly
+- Review order email addresses
+
+**Export failing**
+- Reduce number of records in export
+- Check for special characters in data
+- Verify export permissions
+- Try different file format
