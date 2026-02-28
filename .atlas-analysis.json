@@ -1,0 +1,166 @@
+{
+  "projectType": "saas",
+  "projectName": "Openfront",
+  "projectDescription": "Enterprise e-commerce platform with admin dashboard, storefront, payment processing, and advanced commerce features built on Next.js and KeystoneJS.",
+  "theme": "mint",
+  "primaryColor": "#0EA5E9",
+  "lightColor": "#38BDF8",
+  "darkColor": "#0284C7",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation",
+              "environment-variables"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "core-concepts/architecture",
+              "core-concepts/data-models",
+              "core-concepts/authentication"
+            ]
+          },
+          {
+            "group": "Admin Dashboard",
+            "pages": [
+              "admin/overview",
+              "admin/products",
+              "admin/orders",
+              "admin/customers",
+              "admin/analytics",
+              "admin/gift-cards",
+              "admin/discounts"
+            ]
+          },
+          {
+            "group": "Storefront",
+            "pages": [
+              "storefront/overview",
+              "storefront/product-catalog",
+              "storefront/shopping-cart",
+              "storefront/checkout",
+              "storefront/customer-accounts"
+            ]
+          },
+          {
+            "group": "Features",
+            "pages": [
+              "features/payments",
+              "features/shipping",
+              "features/multi-regional",
+              "features/inventory-management",
+              "features/claims-returns",
+              "features/ai-assistant"
+            ]
+          },
+          {
+            "group": "Integrations",
+            "pages": [
+              "integrations/payment-providers",
+              "integrations/shipping-providers",
+              "integrations/webhooks"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/overview",
+              "deployment/vercel",
+              "deployment/railway",
+              "deployment/self-hosted"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "GraphQL API",
+            "pages": [
+              "api/overview",
+              "api/authentication",
+              "api/rate-limiting"
+            ]
+          },
+          {
+            "group": "Products",
+            "pages": [
+              "api/products/queries",
+              "api/products/mutations"
+            ]
+          },
+          {
+            "group": "Orders",
+            "pages": [
+              "api/orders/queries",
+              "api/orders/mutations"
+            ]
+          },
+          {
+            "group": "Cart & Checkout",
+            "pages": [
+              "api/cart/create-cart",
+              "api/cart/add-to-cart",
+              "api/cart/complete-cart"
+            ]
+          },
+          {
+            "group": "Customers",
+            "pages": [
+              "api/customers/queries",
+              "api/customers/mutations"
+            ]
+          },
+          {
+            "group": "Payments",
+            "pages": [
+              "api/payments/create-payment",
+              "api/payments/capture-payment"
+            ]
+          },
+          {
+            "group": "Analytics",
+            "pages": [
+              "api/analytics/get-analytics"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Admin Dashboard with Analytics",
+    "Customer Storefront",
+    "Payment Processing (Stripe, PayPal)",
+    "Shipping Integrations",
+    "Multi-Regional Commerce",
+    "Advanced Inventory Management",
+    "Gift Cards & Discounts",
+    "Claims & Returns Management",
+    "AI Assistant Integration",
+    "GraphQL API"
+  ],
+  "publicApiSurface": [
+    "createOrder",
+    "updateOrder",
+    "createCart",
+    "addToCart",
+    "completeCart",
+    "capturePayment",
+    "createClaim",
+    "products",
+    "orders",
+    "getAnalytics",
+    "customers",
+    "giftCards"
+  ]
+}
